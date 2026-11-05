@@ -1130,9 +1130,11 @@ export const environment = {
   production: true,
   appName: 'HornoRaíz',
   apiUrl: 'http://localhost:8010/api', // sin barra final
-  primeUiLicense: '',
+  primeUiLicense: 'eyJpZCI6ImI0MTMz…', // clave Community de PrimeUI (completa en el archivo)
 };
 ```
+
+La guía deja `primeUiLicense: ''` («deja el aviso en consola; la app funciona»). HornoRaíz usa su propia clave **Community** de PrimeUI, sacada en PrimeStore (*My account → PrimeUI*, licencia Community tipo `dev`, válida hasta el 4 de noviembre de 2027). Con ella desaparecen el aviso `[PrimeUI] PrimeUI license is not configured.` y la banda *Invalid PrimeUI License* que se veían desde ISS-01A. PrimeNG la valida sin conexión, en el navegador.
 
 `ng generate environments` agregó en `angular.json` (`configurations.development`) el `fileReplacements` que cambia `environment.ts` por `environment.development.ts`; esa configuración ya tenía `optimization: false` y `sourceMap: true`. Los dos `apiUrl` coinciden. Sin barra final porque cada servicio agrega `/recurso/`: con `/api/` saldría `/api//catalog/…` y Django respondería 404.
 
@@ -1295,6 +1297,7 @@ La lista llega como arreglo plano, así que los servicios la pasan tal cual. El 
 | Prueba de `ClientApi` | `client-api.spec.ts` | No aplica | El proyecto no usa `.spec.ts` |
 | `curl` del contrato | Sin token (`API_ACCESS=open`) | Con el token de `demo_front` | El backend siempre exige JWT (ISS-00) |
 | Aspecto visual | El del curso | `PageHeader`, `EmptyState` y `StatusTag` con la paleta de HornoRaíz | Diseño propio |
+| Licencia de PrimeUI | `primeUiLicense: ''` (queda el aviso) | Clave Community propia en los dos `environment` | Quitar el aviso y la banda de licencia |
 
 ### Explicación
 
@@ -1404,6 +1407,14 @@ Resultado: build con código 0 y *chunk* `shell`; `GET /api/catalog/supplies/` d
 **Evidencia EVI-F02-17** — Bloque de verificación:
 
 ![Verificación](evidencias/frontend/EVI-F02-17-verificacion.png)
+
+**Evidencia EVI-F02-18** — Clave Community de PrimeUI en `environment.ts` y `environment.development.ts`:
+
+![Licencia PrimeUI](evidencias/frontend/EVI-F02-18-licencia-primeui.png)
+
+**Evidencia EVI-F02-19** — Con la clave, la app ya no muestra la banda *Invalid PrimeUI License* ni el aviso de licencia en consola:
+
+![Sin banda de licencia](evidencias/frontend/EVI-F02-19-sin-banda-licencia.png)
 
 ### GATE
 
