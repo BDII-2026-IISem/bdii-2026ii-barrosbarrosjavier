@@ -3277,3 +3277,208 @@ Resultado: build con código 0 (**691.14 kB** iniciales); cinco rutas `/admin/�
 | Pruebas | `npm test` | — | NO APLICA (sin `.spec.ts`) |
 
 Todos los AC pasan, incluidos los tres que la guía dejó parciales: se avanza a ISS-11.
+
+---
+
+## ISS-11 — Build, calidad y resolución de problemas (cierre)
+
+### Narrativa
+
+Con las dos fases construidas, esta unidad no agrega pantallas: comprueba que el proyecto se puede entregar. Se revisa que los dos `environment` apunten a la misma API, que el build de producción quede bajo el presupuesto, que la aplicación se pueda usar con teclado y en un celular, que el recorrido completo funcione con el **build compilado** (no solo con `ng serve`) y cómo servirlo para que recargar una ruta profunda no dé 404. Al final quedan la tabla de problemas que aparecieron en el proyecto y una lista de comprobación.
+
+### Objetivo
+
+Dejar el frontend de HornoRaíz listo para entregar: build de producción en verde, accesibilidad y responsive revisados, recorrido de Fase I y Fase II medido contra la API con el build servido, y los problemas frecuentes documentados con su causa y su solución.
+
+### Requisitos
+
+- ISS-00 a ISS-10 superados.
+- Backend en `http://localhost:8010/api`.
+
+### Construcción
+
+#### 11.1 `environment` de producción
+
+| Comando | Configuración | Archivo |
+|---|---|---|
+| `ng serve` | development | `environment.development.ts` |
+| `ng build` | production (por defecto) | `environment.ts` |
+
+Los dos tienen `apiUrl: 'http://localhost:8010/api'` (sin barra final); solo cambia `production`. Si divergieran, el build consultaría otra API y fallaría con 401, 404 o CORS sin que `ng serve` lo mostrara.
+
+#### 11.2 `ng build` y presupuestos
+
+```bash
+ng build
+```
+
+`angular.json` (ISS-01 e ISS-02): `fileReplacements` en `configurations.development` y presupuestos `initial` 750 kB / 1 MB y `anyComponentStyle` 4 kB / 8 kB. Resultado: código 0, **691.14 kB** iniciales (159 kB transferidos), salida en `dist/hornoraiz-frontend/browser/` y una *chunk* por pantalla.
+
+Si el presupuesto se supera, el orden es el de la guía: revisar que las rutas usen `loadComponent` y que no haya imports sin usar; solo después, ajustar el límite. En este proyecto pasó en ISS-08: el paquete subió de 587 kB a 686 kB al llevar `p-toast` a `App`, y se aceptó porque sigue bajo el aviso.
+
+#### 11.3 Suite de pruebas
+
+No aplica: el proyecto no usa `.spec.ts` (ver la nota al inicio del informe). Lo que la guía cubre con pruebas se midió en cada ISS contra la API real.
+
+#### 11.4 Accesibilidad y responsive
+
+| Punto | Comprobación | Resultado |
+|---|---|---|
+| Etiquetas | Cada campo con `<label for>` o `aria-label` (46 campos en las plantillas) | Todos, después de agregar `for="soloDisponibles"` al interruptor de productos |
+| Botones de ícono | `aria-label` (`ariaLabel`) y `pTooltip` (17 botones) | Todos |
+| Diálogos | `[modal]="true"`; 14 pulsaciones de `Tab` en «Nuevo insumo» | 14 de 14 se quedan dentro; `Esc` lo cierra |
+| Errores | Mensaje junto al campo con `invalid && touched` | En todos los formularios (ISS-03 a ISS-10) |
+| Estado | `p-tag` con texto («Activo», «Inactivo», «Pagada», «Anulada»), no solo color | Sí |
+| 400 px | Sin Aside; el botón abre el Drawer; sin desplazamiento horizontal | `scrollWidth` 400 = `clientWidth` 400 |
+| Tablas estrechas | `min-w-…` dentro de un contenedor con `overflow-x-auto` | Sí |
+| Formularios | `grid gap-4 sm:grid-cols-2` | Sí |
+
+#### 11.5 Recorrido de las dos fases (con el build de producción)
+
+Se sirvió `dist/hornoraiz-frontend/browser/` con `npx serve@14.2.4 -s` en `127.0.0.1:4300` y se recorrió contra Django:
+
+| Paso | Resultado |
+|---|---|
+| 1. `/insumos` sin sesión | `/login?returnUrl=%2Finsumos` |
+| 2. Login de `demo_front` | Vuelve a `/insumos` |
+| 3. CRUD de insumos (201, 200, filtro local, baja) | Medido en ISS-03 (EVI-F03-05 a EVI-F03-12) |
+| 6. Venta con dos líneas (201, total del servidor) | Medido en ISS-06 (EVI-F06-07, EVI-F06-08) |
+| 8. Anular venta (204, una sola vez) | Medido en ISS-07 (EVI-F07-05 a EVI-F07-07) |
+| 11. `demo_lector` en `/admin/usuarios` | `/forbidden?permission=GET%20%2Fapi%2Fusers` |
+| 13. `POST /api/catalog/supplies/` con el token de `demo_lector` | **403**; el `GET` da 200 |
+| 14-15. Conceder y retirar un permiso desde la interfaz | Medido en ISS-10 (EVI-F10-14 a EVI-F10-17) |
+| 16. Refresh revocado en el servidor y access vencido | 2 GET 401 → **1** POST refresh 401 → «Sesión vencida» → `/login?returnUrl=%2Fventas`, sin bucles |
+| 17. Cerrar sesión | `/login`; `hornoraiz.session.v1` borrada |
+
+Para el paso 16, el refresh se invalidó con `POST /api/auth/logout/` (204) y el access se cambió por un valor inválido; el registro de Django muestra un único `POST /api/auth/refresh/` (401).
+
+#### 11.6 Problemas frecuentes (los que aparecieron en HornoRaíz)
+
+| Síntoma | Causa | Solución | ISS |
+|---|---|---|---|
+| `curl` a `127.0.0.1:8000` respondía `server: envoy` | El puerto 8000 lo ocupa el gateway de un Supabase del VPS | Django en 8010 y `apiUrl` en 8010 | 00 |
+| `curl http://127.0.0.1:4200/` daba `000` | `ng serve` solo escuchaba en IPv6 (`[::1]`) | `ng serve --host 127.0.0.1` | 01 |
+| El sol decorativo seguía visible con `hidden` | `.pi` de PrimeIcons fija `display` fuera de las capas | `hidden!` / `sm:block!` | 01A |
+| Botón ☰ vacío | `pButton` de PrimeNG 22 no tiene `icon` | `<i class="pi …">` dentro del botón | 01B |
+| Lupa del buscador invisible | `p-inputicon` no tiene `styleClass` | `<p-inputicon><i class="pi pi-search"></i></p-inputicon>` | 03 |
+| `p-message` pegado a la tabla | `styleClass` no le aplica margen | Envolverlo en un `div` con `mb-4` | 03 |
+| Baja de insumos con 500 | El `DELETE` de catálogo borra y choca con `PROTECT` | Baja lógica por `PATCH {"status": false}` | 03 |
+| `'p-sortIcon' is not a known element` | Selector de PrimeNG 22 | `<p-sort-icon>` | 03 (ya conocido) |
+| Importes o cantidades raros | Llegan como texto (`"12.50"`, `"2.00"`) | `Money = string`; `toNumber()` para calcular; `DecimalPipe` / `CurrencyPipe` para mostrar | 02, 06 |
+| `ng serve` servía una versión vieja sin rutas nuevas | Recompiló con un import que todavía no existía y no se recuperó | Reiniciar `ng serve` | 07 |
+| El login nunca terminaba | El backend no tenía `/api/auth/permissions/` | Endpoint nuevo en `apps/security` | 08 |
+| «Sesión vencida» no aparecía en `/login` | `p-toast` vivía en el Shell | `p-toast` en `App` | 08 |
+| Usuario sin permiso de ventas caía en «Acceso denegado» al entrar | Todo iba a `/dashboard` | `firstAllowedRoute()` | 10 |
+| Asignación repetida rechazada | Unicidad `role_user_unique` (400) | Reactivar la fila en lugar de crear otra | 10 |
+| Recargar `/admin/permisos` en el build daba 404 | El servidor estático no tiene regla de SPA | Servir con `serve -s` (o la regla equivalente de nginx/Apache) | 11 |
+| `403` con un botón visible | La clave de `data.permission` o `*appHasPermission` no coincide con `/api/auth/permissions/` | Comparar con «Ver permisos» y pulsar «Actualizar permisos» | 09 |
+
+#### 11.7 Servir el build
+
+```bash
+ng build
+npx serve@14.2.4 -s dist/hornoraiz-frontend/browser -l tcp://127.0.0.1:4300
+```
+
+`-s` devuelve `index.html` en cualquier ruta (regla de SPA). Comparación:
+
+| Servidor | `/` | `/admin/permisos` (recarga) |
+|---|---|---|
+| `python -m http.server 4301` (sin regla de SPA) | 200 | **404** |
+| `serve -s` en 4300 | 200 | **200**, con `<app-root>` y el título «HornoRaíz · Angular 22» |
+
+Para publicar en un subdirectorio: `ng build --base-href /hornoraiz/`.
+
+### Lista de comprobación
+
+- [x] Los dos `environment` con el mismo `apiUrl`, sin barra final.
+- [x] `ng build` con código 0 y bajo 750 kB.
+- [x] Todas las pantallas cargadas con `loadComponent`.
+- [x] Ningún `.css` de componente con reglas (estilo con Tailwind y tokens `[dt]`).
+- [x] Campos con etiqueta, botones de ícono con `aria-label`, diálogos que retienen el foco y se cierran con `Esc`.
+- [x] A 400 px: sin Aside, Drawer y sin desplazamiento horizontal.
+- [x] Sin sesión → login con `returnUrl`; con sesión → primera pantalla permitida.
+- [x] Un solo refresh para varios 401; refresh inválido → «Sesión vencida» y login, sin bucles.
+- [x] Menú, botones y rutas según los permisos; el backend responde 403 aunque se salte la interfaz.
+- [x] Ninguna contraseña de prueba en el repositorio.
+- [x] Build servido con regla de SPA.
+
+### Adaptaciones frente a la guía
+
+| Tema | Guía | HornoRaíz | Motivo |
+|---|---|---|---|
+| Suite de pruebas | `npm test -- --watch=false` (49 pruebas) | No aplica | El proyecto no usa `.spec.ts` |
+| Recorrido | Con `ng serve` | Con el build de producción servido con `serve -s` | Comprobar lo que se entrega |
+| Usuarios | `admin` y `seller` | `demo_front` y `demo_lector` | Ver ISS-09 |
+| Pasos de escritura (3, 6, 8, 14, 15) | Parciales | Medidos en ISS-03, ISS-06, ISS-07 e ISS-10 | Sin repetir datos de prueba |
+| `Tab` en el diálogo | Pendiente | Medido: 14 de 14 dentro | — |
+| Servidor estático | No nombrado | `serve@14.2.4 -s`, comparado con `python -m http.server` | Mostrar la regla de SPA |
+| Tabla de problemas | Problemas del curso | Problemas reales de este proyecto | — |
+
+### Criterios de aceptación
+
+- **AC-F11-01:** los dos `environment` apuntan a la misma API.
+- **AC-F11-02:** `fileReplacements` activo en desarrollo.
+- **AC-F11-03:** `ng build` con código 0 y bajo el presupuesto.
+- **AC-F11-04:** suite de pruebas.
+- **AC-F11-05:** accesibilidad y responsive revisados.
+- **AC-F11-06:** recorrido de las dos fases contra la API.
+- **AC-F11-07:** problemas frecuentes documentados con causa y solución.
+- **AC-F11-08:** lista de comprobación.
+
+### Verificación
+
+**Evidencia EVI-F11-01** — `environment`, presupuestos y `ng build` de producción (código 0, 691.14 kB):
+
+![Build](evidencias/frontend/EVI-F11-01-build.png)
+
+**Evidencia EVI-F11-02** — `environment.ts` y `angular.json`:
+
+![Environment y angular.json](evidencias/frontend/EVI-F11-02-environments-y-angular.png)
+
+**Evidencia EVI-F11-03** — Recargar `/admin/permisos`: 404 sin regla de SPA y 200 con `serve -s`:
+
+![Regla de SPA](evidencias/frontend/EVI-F11-03-spa-fallback.png)
+
+**Evidencia EVI-F11-04** — Revisión de etiquetas y `aria-label` en las plantillas:
+
+![Accesibilidad](evidencias/frontend/EVI-F11-04-accesibilidad.png)
+
+**Evidencia EVI-F11-05** — Diálogo «Nuevo insumo» con el foco retenido tras 14 `Tab` (build de producción):
+
+![Tab en el diálogo](evidencias/frontend/EVI-F11-05-dialogo-tab.png)
+
+**Evidencia EVI-F11-06** — Refresh revocado: «Sesión vencida» y `/login?returnUrl=%2Fventas`:
+
+![Refresh revocado](evidencias/frontend/EVI-F11-06-refresh-revocado.png)
+
+**Evidencia EVI-F11-07** — 400 px: sin Aside ni desplazamiento horizontal:
+
+![400 px](evidencias/frontend/EVI-F11-07-400px.png)
+
+**Evidencia EVI-F11-08** — 400 px: el botón abre el Drawer:
+
+![Drawer a 400 px](evidencias/frontend/EVI-F11-08-400px-drawer.png)
+
+**Evidencia EVI-F11-09** — Registro de Django del recorrido: logout 204, dos 401 y un solo refresh 401:
+
+![Registro de Django](evidencias/frontend/EVI-F11-09-django-recorrido.png)
+
+**Evidencia EVI-F11-10** — Token de `demo_lector`: permisos, POST 403 y GET 200:
+
+![curl 403](evidencias/frontend/EVI-F11-10-curl-403.png)
+
+### GATE
+
+| **AC** | **Verificación** | **Evidencia** | **Resultado** |
+|---|---|---|---|
+| AC-F11-01 | `apiUrl` igual en los dos archivos | EVI-F11-01 | PASS |
+| AC-F11-02 | `fileReplacements` en development | EVI-F11-01, EVI-F11-02 | PASS |
+| AC-F11-03 | Build 0, 691.14 kB < 750 kB | EVI-F11-01 | PASS |
+| AC-F11-04 | Suite de pruebas | — | NO APLICA (sin `.spec.ts`) |
+| AC-F11-05 | 46 campos y 17 botones; `Tab` 14/14; `Esc`; 400 px | EVI-F11-04, EVI-F11-05, EVI-F11-07, EVI-F11-08 | PASS |
+| AC-F11-06 | Pasos 1, 2, 11, 13, 16 y 17 con el build; 3, 6, 8, 14 y 15 en sus ISS | EVI-F11-06, EVI-F11-09, EVI-F11-10, tabla 11.5 | PASS |
+| AC-F11-07 | 16 problemas reales con causa y solución | tabla 11.6 | PASS |
+| AC-F11-08 | Lista de comprobación completa | Lista de comprobación | PASS |
+
+Todos los AC que aplican pasan. El frontend de HornoRaíz queda cerrado: Fase I (ISS-01 a ISS-07) y Fase II (ISS-08 a ISS-11).
