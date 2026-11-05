@@ -1,0 +1,131 @@
+<app-page-header title="Roles" subtitle="Agrupan concesiones. La baja es lógica.">
+  <p-tag [value]="rows().length + ' roles'" severity="info" [rounded]="true" />
+  <p-button
+    *appHasPermission="'POST /api/roles'"
+    label="Nuevo rol"
+    icon="pi pi-plus"
+    (onClick)="openCreate()"
+  />
+</app-page-header>
+
+@if (error()) {
+  <div class="mb-4">
+    <p-message severity="error">{{ error() }}</p-message>
+  </div>
+}
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
+  <p-table [value]="visibleRows()" [loading]="loading()" dataKey="id" styleClass="min-w-2xl">
+    <ng-template #caption>
+      <p-iconfield class="block max-w-sm">
+        <p-inputicon><i class="pi pi-search" aria-hidden="true"></i></p-inputicon>
+        <input
+          pInputText
+          type="search"
+          class="w-full"
+          aria-label="Buscar roles"
+          placeholder="Buscar por nombre o descripción…"
+          [value]="filter()"
+          (input)="filter.set($any($event.target).value)"
+        />
+      </p-iconfield>
+    </ng-template>
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="name">Rol <p-sort-icon field="name" /></th>
+        <th>Descripción</th>
+        <th>Estado</th>
+        <th class="w-32 text-right">Acciones</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-role>
+      <tr>
+        <td>
+          <span class="inline-flex items-center gap-2 font-medium text-stone-900">
+            <i class="pi pi-id-card text-amber-600" aria-hidden="true"></i>{{ role.name }}
+          </span>
+          <span class="ml-1 text-xs text-stone-400">#{{ role.id }}</span>
+        </td>
+        <td class="text-sm text-stone-600">{{ role.description || '—' }}</td>
+        <td><app-status-tag [status]="role.status" /></td>
+        <td class="text-right whitespace-nowrap">
+          <p-button
+            *appHasPermission="'PATCH /api/roles/:id'"
+            icon="pi pi-pencil"
+            [rounded]="true"
+            [text]="true"
+            ariaLabel="Editar rol"
+            pTooltip="Editar"
+            (onClick)="openEdit(role)"
+          />
+          @if (role.status === 'active') {
+            <p-button
+              *appHasPermission="'DELETE /api/roles/:id'"
+              icon="pi pi-ban"
+              [rounded]="true"
+              [text]="true"
+              severity="danger"
+              ariaLabel="Desactivar rol"
+              pTooltip="Desactivar"
+              (onClick)="deactivate(role)"
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="4"><app-empty-state icon="pi pi-id-card" title="Sin roles" /></td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [header]="editing() ? 'Editar rol' : 'Nuevo rol'"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="w-[95vw] max-w-xl"
+>
+  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+    <div class="flex flex-col gap-1">
+      <label for="name" class="text-sm font-medium text-stone-700">Nombre *</label>
+      <input pInputText id="name" formControlName="name" placeholder="cajero" autocomplete="off" />
+      @if (invalid('name')) {
+        <small class="text-red-600">Entre 2 y 30 caracteres.</small>
+      }
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="description" class="text-sm font-medium text-stone-700">Descripción</label>
+      <input pInputText id="description" formControlName="description" />
+      @if (invalid('description')) {
+        <small class="text-red-600">Máximo 255 caracteres.</small>
+      }
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="status" class="text-sm font-medium text-stone-700">Estado *</label>
+      <p-select
+        inputId="status"
+        formControlName="status"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        styleClass="w-full"
+      />
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button
+        type="button"
+        label="Cancelar"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="dialogVisible.set(false)"
+      />
+      <p-button type="submit" label="Guardar" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>

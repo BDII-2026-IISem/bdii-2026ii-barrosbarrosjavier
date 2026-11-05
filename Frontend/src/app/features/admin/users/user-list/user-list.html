@@ -1,0 +1,217 @@
+<app-page-header
+  title="Usuarios"
+  subtitle="Cuentas del sistema. La baja es lógica: el usuario queda inactivo."
+>
+  <p-tag [value]="rows().length + ' usuarios'" severity="info" [rounded]="true" />
+  <p-button
+    *appHasPermission="'POST /api/users'"
+    label="Nuevo usuario"
+    icon="pi pi-user-plus"
+    (onClick)="openCreate()"
+  />
+</app-page-header>
+
+@if (error()) {
+  <div class="mb-4">
+    <p-message severity="error">{{ error() }}</p-message>
+  </div>
+}
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
+  <p-table [value]="visibleRows()" [loading]="loading()" dataKey="id" styleClass="min-w-3xl">
+    <ng-template #caption>
+      <p-iconfield class="block max-w-sm">
+        <p-inputicon><i class="pi pi-search" aria-hidden="true"></i></p-inputicon>
+        <input
+          pInputText
+          type="search"
+          class="w-full"
+          aria-label="Buscar usuarios"
+          placeholder="Buscar por usuario, correo o nombre…"
+          [value]="filter()"
+          (input)="filter.set($any($event.target).value)"
+        />
+      </p-iconfield>
+    </ng-template>
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="username">Usuario <p-sort-icon field="username" /></th>
+        <th>Nombre</th>
+        <th>Estado</th>
+        <th class="w-40 text-right">Acciones</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-user>
+      <tr>
+        <td>
+          <div class="flex items-center gap-3">
+            <span
+              class="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-200 to-orange-400 text-sm font-semibold text-stone-900"
+              >{{ user.username.slice(0, 2).toUpperCase() }}</span
+            >
+            <div class="min-w-0">
+              <p class="font-medium text-stone-900">
+                {{ user.username }} <span class="text-xs text-stone-400">#{{ user.id }}</span>
+              </p>
+              <p class="truncate text-xs text-stone-500">{{ user.email }}</p>
+            </div>
+          </div>
+        </td>
+        <td>{{ user.firstName }} {{ user.lastName }}</td>
+        <td><app-status-tag [status]="user.status" /></td>
+        <td class="text-right whitespace-nowrap">
+          <p-button
+            icon="pi pi-key"
+            [rounded]="true"
+            [text]="true"
+            severity="warn"
+            ariaLabel="Ver permisos"
+            pTooltip="Ver permisos"
+            (onClick)="showPermissions(user)"
+          />
+          <p-button
+            *appHasPermission="'PATCH /api/users/:id'"
+            icon="pi pi-pencil"
+            [rounded]="true"
+            [text]="true"
+            ariaLabel="Editar usuario"
+            pTooltip="Editar"
+            (onClick)="openEdit(user)"
+          />
+          @if (user.status === 'active') {
+            <p-button
+              *appHasPermission="'DELETE /api/users/:id'"
+              icon="pi pi-ban"
+              [rounded]="true"
+              [text]="true"
+              severity="danger"
+              ariaLabel="Desactivar usuario"
+              pTooltip="Desactivar"
+              (onClick)="deactivate(user)"
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="4"><app-empty-state icon="pi pi-users" title="Sin usuarios" /></td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [header]="editing() ? 'Editar usuario' : 'Nuevo usuario'"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="w-[95vw] max-w-2xl"
+>
+  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="flex flex-col gap-1">
+        <label for="username" class="text-sm font-medium text-stone-700">Usuario *</label>
+        <input pInputText id="username" formControlName="username" autocomplete="off" />
+        @if (invalid('username')) {
+          <small class="text-red-600">Entre 3 y 150 caracteres.</small>
+        }
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="email" class="text-sm font-medium text-stone-700">Correo *</label>
+        <input pInputText id="email" type="email" formControlName="email" />
+        @if (invalid('email')) {
+          <small class="text-red-600">Escribe un correo válido.</small>
+        }
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="firstName" class="text-sm font-medium text-stone-700">Nombre</label>
+        <input pInputText id="firstName" formControlName="firstName" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="lastName" class="text-sm font-medium text-stone-700">Apellido</label>
+        <input pInputText id="lastName" formControlName="lastName" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="password" class="text-sm font-medium text-stone-700"
+          >Contraseña {{ editing() ? '' : '*' }}</label
+        >
+        <input
+          pInputText
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          [placeholder]="editing() ? 'Solo en el alta' : ''"
+        />
+        @if (invalid('password')) {
+          <small class="text-red-600">Mínimo 8 caracteres.</small>
+        }
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="status" class="text-sm font-medium text-stone-700">Estado *</label>
+        <p-select
+          inputId="status"
+          formControlName="status"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          styleClass="w-full"
+        />
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button
+        type="button"
+        label="Cancelar"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="dialogVisible.set(false)"
+      />
+      <p-button type="submit" label="Guardar" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog
+  [header]="'Permisos de ' + (permissionsUser()?.username ?? '')"
+  [visible]="!!permissionsUser()"
+  (visibleChange)="!$event && permissionsUser.set(null)"
+  [modal]="true"
+  [draggable]="false"
+  styleClass="w-[95vw] max-w-3xl"
+>
+  <p class="mb-3 text-sm text-stone-500">
+    {{ permissionRows().length }} permisos efectivos (asignación, rol, concesión y recurso activos).
+  </p>
+  <p-table
+    [value]="permissionRows()"
+    [loading]="permissionsLoading()"
+    [paginator]="permissionRows().length > 10"
+    [rows]="10"
+    styleClass="text-sm"
+  >
+    <ng-template #header>
+      <tr>
+        <th>Método</th>
+        <th>Ruta</th>
+        <th>Rol</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-row>
+      <tr>
+        <td><p-tag [value]="row.method" [severity]="methodSeverity(row.method)" /></td>
+        <td class="font-mono text-xs">{{ row.path }}</td>
+        <td>{{ row.roleName }}</td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="3" class="py-6 text-center text-stone-500">Sin permisos efectivos.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>

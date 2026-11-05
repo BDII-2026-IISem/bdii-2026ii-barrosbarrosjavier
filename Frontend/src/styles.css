@@ -1,0 +1,5 @@
+/* Orden de capas: utilities va al final y gana sobre primeng */
+@layer theme, base, primeng, utilities;
+
+@import 'tailwindcss';
+@import 'primeicons/primeicons.css';

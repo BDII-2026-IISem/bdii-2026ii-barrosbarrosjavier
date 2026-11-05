@@ -1,0 +1,77 @@
+<main class="grid min-h-screen bg-stone-950 lg:grid-cols-2">
+  <section
+    class="relative hidden overflow-hidden bg-gradient-to-br from-amber-400 via-orange-500 to-rose-700 p-12 text-stone-950 lg:flex lg:flex-col lg:justify-between"
+  >
+    <i
+      class="pi pi-sun pointer-events-none absolute -top-16 -right-16 text-[22rem]! opacity-15"
+      aria-hidden="true"
+    ></i>
+    <img src="/brand/hornoraiz-mark.svg" alt="" class="h-16 w-16 rounded-2xl shadow-xl" />
+    <div>
+      <p class="font-serif text-5xl leading-tight font-bold">Del horno<br />a la vitrina.</p>
+      <p class="mt-4 max-w-md text-lg text-stone-900/80">
+        Recetas, producción e inventario de HornoRaíz en un solo lugar.
+      </p>
+    </div>
+    <p class="text-sm text-stone-900/70">Bases de Datos II · Universidad de La Guajira</p>
+  </section>
+
+  <section class="flex items-center justify-center px-4 py-12">
+    <form
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+      class="w-full max-w-sm rounded-3xl bg-[#fbf6ee] p-8 shadow-2xl ring-1 ring-amber-200/40"
+    >
+      <div class="mb-6 flex items-center gap-3">
+        <img
+          src="/brand/hornoraiz-mark.svg"
+          alt="Logo de HornoRaíz"
+          class="h-11 w-11 rounded-xl lg:hidden"
+        />
+        <div>
+          <h1 class="font-serif text-3xl font-bold text-stone-900">{{ appName }}</h1>
+          <p class="text-sm text-stone-500">Inicia sesión para continuar</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="identifier" class="text-sm font-medium text-stone-700">Usuario o correo</label>
+        <input pInputText id="identifier" formControlName="identifier" autocomplete="username" />
+        @if (invalid('identifier')) {
+          <small class="text-red-600">Escribe tu usuario o tu correo.</small>
+        }
+      </div>
+
+      <div class="mt-4 flex flex-col gap-1">
+        <label for="password" class="text-sm font-medium text-stone-700">Contraseña</label>
+        <p-password
+          inputId="password"
+          formControlName="password"
+          [feedback]="false"
+          [toggleMask]="true"
+          autocomplete="current-password"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        />
+        @if (invalid('password')) {
+          <small class="text-red-600">Escribe tu contraseña.</small>
+        }
+      </div>
+
+      @if (error()) {
+        <div class="mt-4">
+          <p-message severity="error">{{ error() }}</p-message>
+        </div>
+      }
+
+      <p-button
+        type="submit"
+        label="Iniciar sesión"
+        icon="pi pi-sign-in"
+        [loading]="loading()"
+        styleClass="mt-6 w-full"
+      />
+    </form>
+  </section>
+</main>

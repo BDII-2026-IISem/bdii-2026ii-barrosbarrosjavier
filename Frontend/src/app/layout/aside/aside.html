@@ -1,0 +1,40 @@
+<div class="flex h-full flex-col bg-gradient-to-b from-stone-900 to-stone-950 text-stone-300">
+  <div class="flex items-center gap-3 border-b border-stone-800 px-4 py-5">
+    <img src="/brand/hornoraiz-mark.svg" alt="Logo de HornoRaíz" class="h-9 w-9 rounded-lg" />
+    <div class="min-w-0">
+      <p class="truncate font-serif text-lg font-semibold text-amber-50">{{ appName() }}</p>
+      <p class="truncate text-xs tracking-widest text-amber-300/70 uppercase">
+        Panel administrativo
+      </p>
+    </div>
+  </div>
+
+  <nav
+    aria-label="Navegación principal"
+    class="flex-1 px-2 py-4"
+    (click)="onNavigationClick($event)"
+  >
+    <p-panelmenu [model]="items()" [multiple]="true" [dt]="menuTokens" />
+  </nav>
+
+  @if (showSession()) {
+    <div class="flex items-center gap-3 border-t border-stone-800 px-4 py-4">
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-medium text-amber-50">{{ username() || 'Invitado' }}</p>
+        <p class="truncate text-xs text-stone-400">
+          {{ roleLabel() }} · <span>{{ permissionCount() }}</span> permisos
+        </p>
+      </div>
+      <button
+        pButton
+        type="button"
+        aria-label="Cerrar sesión"
+        severity="secondary"
+        [text]="true"
+        (click)="logoutRequested.emit()"
+      >
+        <i class="pi pi-sign-out" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+</div>

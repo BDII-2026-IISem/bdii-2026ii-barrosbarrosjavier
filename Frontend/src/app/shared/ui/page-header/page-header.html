@@ -1,0 +1,11 @@
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div class="min-w-0">
+    <h1 class="font-serif text-3xl font-bold break-words text-stone-900">{{ title() }}</h1>
+    @if (subtitle()) {
+      <p class="mt-1 text-stone-500">{{ subtitle() }}</p>
+    }
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <ng-content />
+  </div>
+</div>

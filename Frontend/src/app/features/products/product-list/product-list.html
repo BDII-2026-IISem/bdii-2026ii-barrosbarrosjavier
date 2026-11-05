@@ -1,0 +1,143 @@
+<app-page-header
+  title="Productos"
+  [subtitle]="
+    onlyAvailable()
+      ? 'Vista de venta: solo productos disponibles.'
+      : 'Administración: productos activos. La baja es lógica.'
+  "
+>
+  <p-tag [value]="rows().length + ' activos'" severity="info" [rounded]="true" />
+  <p-button
+    *appHasPermission="'POST /api/catalog/products'"
+    label="Nuevo producto"
+    icon="pi pi-plus"
+    (onClick)="openCreate()"
+  />
+</app-page-header>
+
+@if (error()) {
+  <div class="mb-4">
+    <p-message severity="error">{{ error() }}</p-message>
+  </div>
+}
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
+  <p-table
+    [value]="visibleRows()"
+    [loading]="loading()"
+    dataKey="id"
+    [paginator]="visibleRows().length > 10"
+    [rows]="10"
+    styleClass="min-w-3xl"
+  >
+    <ng-template #caption>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p-iconfield class="block w-full max-w-sm">
+          <p-inputicon><i class="pi pi-search" aria-hidden="true"></i></p-inputicon>
+          <input
+            pInputText
+            type="search"
+            class="w-full"
+            aria-label="Buscar productos"
+            placeholder="Buscar por nombre, SKU o descripción…"
+            [value]="filter()"
+            (input)="filter.set($any($event.target).value)"
+          />
+        </p-iconfield>
+        <label class="flex items-center gap-2 text-sm text-stone-700">
+          <p-toggleswitch
+            inputId="soloDisponibles"
+            [ngModel]="onlyAvailable()"
+            (ngModelChange)="toggleAvailable($event)"
+          />
+          Solo disponibles
+        </label>
+      </div>
+    </ng-template>
+
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="name">Producto <p-sort-icon field="name" /></th>
+        <th>Descripción</th>
+        <th pSortableColumn="price" class="text-right">Precio <p-sort-icon field="price" /></th>
+        <th>Estado</th>
+        <th class="w-32 text-right">Acciones</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-product>
+      <tr>
+        <td>
+          <p class="font-medium text-stone-900">{{ product.name }}</p>
+          <p class="text-xs text-stone-500">
+            <span class="font-mono">{{ product.sku }}</span> · #{{ product.id }}
+          </p>
+        </td>
+        <td class="max-w-xs text-sm text-stone-600">{{ product.description || '—' }}</td>
+        <td class="text-right font-medium text-stone-900 tabular-nums">
+          {{ product.price | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+        </td>
+        <td><app-status-tag [status]="product.status" /></td>
+        <td class="text-right whitespace-nowrap">
+          <p-button
+            *appHasPermission="'PATCH /api/catalog/products/:id'"
+            icon="pi pi-pencil"
+            [rounded]="true"
+            [text]="true"
+            ariaLabel="Editar producto"
+            pTooltip="Editar"
+            (onClick)="openEdit(product)"
+          />
+          <p-button
+            *appHasPermission="'DELETE /api/catalog/products/:id'"
+            icon="pi pi-trash"
+            [rounded]="true"
+            [text]="true"
+            severity="danger"
+            ariaLabel="Dar de baja al producto"
+            pTooltip="Dar de baja"
+            (onClick)="remove(product)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5">
+          @if (filter()) {
+            <app-empty-state
+              icon="pi pi-search"
+              title="Sin productos"
+              message="Ningún producto coincide con la búsqueda."
+            />
+          } @else {
+            <app-empty-state
+              icon="pi pi-shopping-bag"
+              title="Sin productos"
+              message="Crea el primero con «Nuevo producto»."
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [header]="editing() ? 'Editar producto' : 'Nuevo producto'"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="w-[95vw] max-w-2xl"
+>
+  <app-product-form
+    [product]="editing()"
+    [saving]="saving()"
+    [resetKey]="resetKey()"
+    (saved)="save($event)"
+    (cancelled)="dialogVisible.set(false)"
+  />
+</p-dialog>

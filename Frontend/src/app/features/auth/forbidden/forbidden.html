@@ -1,0 +1,23 @@
+<main class="grid min-h-screen place-items-center bg-[#fbf6ee] px-4">
+  <section
+    class="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-xl ring-1 ring-amber-200/60"
+  >
+    <span
+      class="mx-auto grid size-20 place-items-center rounded-full bg-gradient-to-br from-amber-200 to-orange-400"
+    >
+      <i class="pi pi-lock text-3xl! text-stone-900" aria-hidden="true"></i>
+    </span>
+    <h1 class="mt-5 font-serif text-3xl font-bold text-stone-900">Acceso denegado</h1>
+    <p class="mt-2 text-stone-500">Tu rol no tiene la concesión que pide esta pantalla.</p>
+    @if (permission) {
+      <p class="mt-6 text-xs tracking-widest text-stone-500 uppercase">Permiso requerido</p>
+      <code
+        class="mt-1 inline-block rounded-lg bg-stone-900 px-3 py-1.5 font-mono text-sm text-amber-200"
+        >{{ permission }}</code
+      >
+    }
+    <div class="mt-8">
+      <p-button label="Ir al panel" icon="pi pi-home" routerLink="/dashboard" />
+    </div>
+  </section>
+</main>

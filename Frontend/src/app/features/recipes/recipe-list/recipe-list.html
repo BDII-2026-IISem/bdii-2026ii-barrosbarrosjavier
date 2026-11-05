@@ -1,0 +1,128 @@
+<app-page-header title="Recetas" subtitle="Solo se listan las recetas activas.">
+  <p-tag [value]="rows().length + ' activas'" severity="info" [rounded]="true" />
+  <p-button
+    *appHasPermission="'POST /api/catalog/recipes'"
+    label="Nueva receta"
+    icon="pi pi-plus"
+    (onClick)="openCreate()"
+  />
+</app-page-header>
+
+@if (error()) {
+  <div class="mb-4">
+    <p-message severity="error">{{ error() }}</p-message>
+  </div>
+}
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
+  <p-table
+    [value]="visibleRows()"
+    [loading]="loading()"
+    dataKey="id"
+    [paginator]="visibleRows().length > 10"
+    [rows]="10"
+    styleClass="min-w-3xl"
+  >
+    <ng-template #caption>
+      <p-iconfield class="block max-w-sm">
+        <p-inputicon><i class="pi pi-search" aria-hidden="true"></i></p-inputicon>
+        <input
+          pInputText
+          type="search"
+          class="w-full"
+          aria-label="Buscar recetas"
+          placeholder="Buscar por nombre, producto o descripción…"
+          [value]="filter()"
+          (input)="filter.set($any($event.target).value)"
+        />
+      </p-iconfield>
+    </ng-template>
+
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="name">Nombre <p-sort-icon field="name" /></th>
+        <th pSortableColumn="productName">Producto <p-sort-icon field="productName" /></th>
+        <th>Descripción</th>
+        <th>Estado</th>
+        <th class="w-32 text-right">Acciones</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-recipe>
+      <tr>
+        <td>
+          <p class="font-medium text-stone-900">{{ recipe.name }}</p>
+          <p class="text-xs text-stone-500">#{{ recipe.id }}</p>
+        </td>
+        <td>
+          <span class="inline-flex items-center gap-2 text-stone-800">
+            <i class="pi pi-shopping-bag text-amber-600" aria-hidden="true"></i>
+            {{ recipe.productName }}
+          </span>
+        </td>
+        <td class="max-w-xs text-sm text-stone-600">{{ recipe.description || '—' }}</td>
+        <td><app-status-tag [status]="recipe.status" /></td>
+        <td class="text-right whitespace-nowrap">
+          <ng-container *appHasPermission="'PATCH /api/catalog/recipes/:id'">
+            <p-button
+              icon="pi pi-pencil"
+              [rounded]="true"
+              [text]="true"
+              ariaLabel="Editar receta"
+              pTooltip="Editar"
+              (onClick)="openEdit(recipe)"
+            />
+            <p-button
+              icon="pi pi-ban"
+              [rounded]="true"
+              [text]="true"
+              severity="danger"
+              ariaLabel="Desactivar receta"
+              pTooltip="Desactivar"
+              (onClick)="remove(recipe)"
+            />
+          </ng-container>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5">
+          @if (filter()) {
+            <app-empty-state
+              icon="pi pi-search"
+              title="Sin coincidencias"
+              message="Ninguna receta coincide. Borra el filtro para ver todas."
+            />
+          } @else {
+            <app-empty-state
+              icon="pi pi-book"
+              title="Sin recetas activas"
+              message="Crea la primera con «Nueva receta»."
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [header]="editing() ? 'Editar receta' : 'Nueva receta'"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="w-[95vw] max-w-2xl"
+>
+  <app-recipe-form
+    [recipe]="editing()"
+    [products]="products()"
+    [saving]="saving()"
+    [resetKey]="resetKey()"
+    (saved)="save($event)"
+    (cancelled)="dialogVisible.set(false)"
+  />
+</p-dialog>

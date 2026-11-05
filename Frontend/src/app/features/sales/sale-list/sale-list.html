@@ -1,0 +1,105 @@
+<app-page-header
+  title="Ventas"
+  subtitle="Registro de ventas con sus líneas. El total lo calcula el servidor."
+>
+  <p-tag [value]="products().length + ' productos disponibles'" severity="info" [rounded]="true" />
+  <p-button
+    *appHasPermission="'POST /api/sale/sales'"
+    label="Nueva venta"
+    icon="pi pi-plus"
+    (onClick)="openCreate()"
+  />
+</app-page-header>
+
+@if (error()) {
+  <div class="mb-4">
+    <p-message severity="error">{{ error() }}</p-message>
+  </div>
+}
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
+  <p-table
+    [value]="rows()"
+    [loading]="loading()"
+    dataKey="id"
+    [paginator]="rows().length > 10"
+    [rows]="10"
+    styleClass="min-w-3xl"
+  >
+    <ng-template #caption>
+      <p class="text-sm text-stone-500">{{ rows().length }} ventas · {{ paidCount() }} pagadas</p>
+    </ng-template>
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="id">Venta <p-sort-icon field="id" /></th>
+        <th pSortableColumn="date">Fecha <p-sort-icon field="date" /></th>
+        <th>Cliente</th>
+        <th class="text-right">Líneas</th>
+        <th class="text-right">Subtotal</th>
+        <th class="text-right">Impuestos</th>
+        <th class="text-right">Total</th>
+        <th>Estado</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-sale>
+      <tr>
+        <td>
+          <a
+            [routerLink]="['/ventas', sale.id]"
+            class="font-mono font-semibold text-amber-700 hover:underline"
+            >#{{ sale.id }}</a
+          >
+        </td>
+        <td class="whitespace-nowrap">{{ sale.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+        <td>{{ clientLabel(sale) }}</td>
+        <td class="text-right tabular-nums">{{ sale.details?.length ?? 0 }}</td>
+        <td class="text-right tabular-nums">
+          {{ sale.subtotal | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+        </td>
+        <td class="text-right tabular-nums">
+          {{ sale.taxes | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+        </td>
+        <td class="text-right font-semibold tabular-nums">
+          {{ sale.total | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+        </td>
+        <td>
+          <p-tag
+            [value]="sale.status === 'paid' ? 'Pagada' : 'Anulada'"
+            [severity]="sale.status === 'paid' ? 'success' : 'danger'"
+            [rounded]="true"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="8">
+          <app-empty-state
+            icon="pi pi-shopping-cart"
+            title="Sin ventas"
+            message="Registra la primera con «Nueva venta»."
+          />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  header="Nueva venta"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="w-[95vw] max-w-3xl"
+>
+  <app-sale-form
+    [products]="products()"
+    [saving]="saving()"
+    [resetKey]="resetKey()"
+    [error]="saleError()"
+    (saved)="save($event)"
+    (cancelled)="dialogVisible.set(false)"
+  />
+</p-dialog>

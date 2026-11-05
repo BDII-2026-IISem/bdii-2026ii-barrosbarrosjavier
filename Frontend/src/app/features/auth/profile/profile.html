@@ -1,0 +1,47 @@
+<app-page-header title="Mi perfil" subtitle="Datos de la sesión y permisos efectivos.">
+  <p-button
+    label="Refrescar desde el backend"
+    icon="pi pi-refresh"
+    severity="secondary"
+    [outlined]="true"
+    [loading]="refreshing()"
+    (onClick)="reload()"
+  />
+  <p-button label="Salir" icon="pi pi-sign-out" severity="danger" (onClick)="logout()" />
+</app-page-header>
+
+@if (session.user(); as user) {
+  <div class="grid gap-4 lg:grid-cols-3">
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200 lg:col-span-2">
+      <div class="flex items-center gap-4">
+        <span
+          class="grid size-16 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-orange-600 font-serif text-2xl font-bold text-stone-900"
+        >
+          {{ user.username.slice(0, 2).toUpperCase() }}
+        </span>
+        <div class="min-w-0">
+          <p class="truncate font-serif text-2xl text-stone-900">{{ user.username }}</p>
+          <p class="truncate text-stone-500">{{ user.email }}</p>
+        </div>
+        <span class="ml-auto"><app-status-tag [status]="user.status" /></span>
+      </div>
+      <dl class="mt-6 grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
+        <dt class="text-stone-500">Nombre</dt>
+        <dd>{{ user.firstName }} {{ user.lastName }}</dd>
+        <dt class="text-stone-500">Id</dt>
+        <dd>#{{ user.id }}</dd>
+      </dl>
+    </section>
+
+    <section class="rounded-2xl bg-stone-900 p-6 text-amber-50 shadow-sm">
+      <p class="text-xs tracking-widest text-amber-300 uppercase">Permisos efectivos</p>
+      <p class="mt-2 font-serif text-5xl font-bold">{{ session.permissionCount() }}</p>
+      <p class="mt-4 text-xs tracking-widest text-amber-300 uppercase">Roles</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        @for (role of session.roles(); track role) {
+          <p-tag [value]="role" severity="warn" [rounded]="true" />
+        }
+      </div>
+    </section>
+  </div>
+}

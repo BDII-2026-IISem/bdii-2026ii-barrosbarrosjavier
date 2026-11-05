@@ -1,0 +1,159 @@
+<div class="flex flex-col gap-5">
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="flex flex-col gap-1">
+      <label for="saleDate" class="text-sm font-medium text-stone-700">Fecha y hora *</label>
+      <p-datepicker
+        inputId="saleDate"
+        [ngModel]="saleDate()"
+        (ngModelChange)="saleDate.set($event)"
+        [showTime]="true"
+        hourFormat="24"
+        dateFormat="dd/mm/yy"
+        appendTo="body"
+        styleClass="w-full"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="clientId" class="text-sm font-medium text-stone-700">Cliente # (opcional)</label>
+      <p-inputnumber
+        inputId="clientId"
+        [ngModel]="clientId()"
+        (ngModelChange)="clientId.set($event)"
+        [useGrouping]="false"
+        [min]="1"
+        placeholder="Mostrador"
+        styleClass="w-full"
+        inputStyleClass="w-full"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="taxes" class="text-sm font-medium text-stone-700">Impuestos</label>
+      <p-inputnumber
+        inputId="taxes"
+        [ngModel]="taxes()"
+        (ngModelChange)="taxes.set($event ?? 0)"
+        mode="decimal"
+        [min]="0"
+        [minFractionDigits]="2"
+        [maxFractionDigits]="2"
+        locale="es-CO"
+        prefix="$ "
+        styleClass="w-full"
+        inputStyleClass="w-full"
+      />
+    </div>
+  </div>
+
+  <div class="rounded-xl bg-amber-50/60 p-4 ring-1 ring-amber-200/70">
+    <p class="mb-3 text-sm font-semibold text-stone-700">Agregar producto</p>
+    <div class="flex flex-wrap items-end gap-3">
+      <div class="flex min-w-56 flex-1 flex-col gap-1">
+        <label for="product" class="text-xs text-stone-600">Producto disponible</label>
+        <p-select
+          inputId="product"
+          [options]="products()"
+          optionLabel="name"
+          optionValue="id"
+          [ngModel]="productId()"
+          (ngModelChange)="productId.set($event)"
+          placeholder="Elige un producto"
+          [filter]="true"
+          filterBy="name,sku"
+          appendTo="body"
+          styleClass="w-full"
+        />
+      </div>
+      <div class="flex w-28 flex-col gap-1">
+        <label for="quantity" class="text-xs text-stone-600">Cantidad</label>
+        <p-inputnumber
+          inputId="quantity"
+          [ngModel]="quantity()"
+          (ngModelChange)="quantity.set($event ?? 0)"
+          [showButtons]="true"
+          [min]="1"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        />
+      </div>
+      <p-button label="Agregar" icon="pi pi-plus" severity="secondary" (onClick)="addLine()" />
+    </div>
+    @if (lineError()) {
+      <p class="mt-2 text-sm text-red-600">{{ lineError() }}</p>
+    }
+  </div>
+
+  <p-table [value]="lines()" dataKey="product.id" styleClass="text-sm">
+    <ng-template #header>
+      <tr>
+        <th>Producto</th>
+        <th class="text-right">Cantidad</th>
+        <th class="text-right">Precio</th>
+        <th class="text-right">Total línea</th>
+        <th class="w-12"></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-line>
+      <tr>
+        <td>{{ line.product.name }}</td>
+        <td class="text-right tabular-nums">{{ line.quantity }}</td>
+        <td class="text-right tabular-nums">
+          {{ line.product.price | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+        </td>
+        <td class="text-right font-medium tabular-nums">
+          {{ lineTotal(line) | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+        </td>
+        <td>
+          <p-button
+            icon="pi pi-times"
+            [rounded]="true"
+            [text]="true"
+            severity="danger"
+            ariaLabel="Quitar línea"
+            (onClick)="removeLine(line.product.id)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5" class="py-6 text-center text-stone-500">
+          Aún no hay productos en la venta.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <dl class="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1 text-sm">
+    <dt class="text-stone-500">Subtotal</dt>
+    <dd class="text-right tabular-nums">
+      {{ subtotal() | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+    </dd>
+    <dt class="text-stone-500">Impuestos</dt>
+    <dd class="text-right tabular-nums">
+      {{ taxes() | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+    </dd>
+    <dt class="border-t border-stone-200 pt-1 font-semibold">Total estimado</dt>
+    <dd class="border-t border-stone-200 pt-1 text-right font-semibold tabular-nums">
+      {{ totalPreview() | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+    </dd>
+  </dl>
+
+  @if (error()) {
+    <p-message severity="error">{{ error() }}</p-message>
+  }
+
+  <div class="flex justify-end gap-2">
+    <p-button
+      label="Cancelar"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="cancelled.emit()"
+    />
+    <p-button
+      label="Registrar venta"
+      icon="pi pi-check"
+      [loading]="saving()"
+      (onClick)="submit()"
+    />
+  </div>
+</div>

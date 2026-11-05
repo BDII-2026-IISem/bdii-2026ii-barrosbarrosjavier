@@ -1,0 +1,74 @@
+<app-page-header title="Detalle de ventas" subtitle="Cada línea vendida, con su venta de origen.">
+  <p-tag [value]="units() + ' unidades'" severity="info" [rounded]="true" />
+</app-page-header>
+
+@if (error()) {
+  <div class="mb-4">
+    <p-message severity="error">{{ error() }}</p-message>
+  </div>
+}
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
+  <p-table
+    [value]="visibleRows()"
+    [loading]="loading()"
+    dataKey="id"
+    [paginator]="visibleRows().length > 10"
+    [rows]="10"
+    styleClass="min-w-2xl"
+  >
+    <ng-template #caption>
+      <p-iconfield class="block max-w-sm">
+        <p-inputicon><i class="pi pi-search" aria-hidden="true"></i></p-inputicon>
+        <input
+          pInputText
+          type="search"
+          class="w-full"
+          aria-label="Buscar líneas"
+          placeholder="Buscar por producto o venta…"
+          [value]="filter()"
+          (input)="filter.set($any($event.target).value)"
+        />
+      </p-iconfield>
+    </ng-template>
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="sale">Venta <p-sort-icon field="sale" /></th>
+        <th pSortableColumn="productName">Producto <p-sort-icon field="productName" /></th>
+        <th class="text-right">Cantidad</th>
+        <th class="text-right">Precio unitario</th>
+        <th class="text-right">Total línea</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-line>
+      <tr>
+        <td>
+          <a
+            [routerLink]="['/ventas', line.sale]"
+            class="font-mono font-semibold text-amber-700 hover:underline"
+            >#{{ line.sale }}</a
+          >
+        </td>
+        <td>{{ line.productName }}</td>
+        <td class="text-right tabular-nums">{{ line.quantity }}</td>
+        <td class="text-right tabular-nums">
+          {{ line.unitPrice | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+        </td>
+        <td class="text-right font-semibold tabular-nums">
+          {{ line.total | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5">
+          <app-empty-state
+            icon="pi pi-list"
+            title="Sin líneas"
+            message="Las líneas aparecen al registrar ventas."
+          />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
