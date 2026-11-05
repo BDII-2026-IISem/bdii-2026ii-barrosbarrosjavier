@@ -734,3 +734,73 @@ class RbacTests(APITestCase):
         resource.save(update_fields=["status", "updated_at"])
         denied = self.client.get("/api/catalog/products/")
         self.assertEqual(denied.status_code, status.HTTP_403_FORBIDDEN)
+
+
+# ----------------- Permisos efectivos para el frontend -----------------
+from apps.security.rbac_views import route_to_path
+
+
+class EffectivePermissionsTests(APITestCase):
+    """GET /api/auth/permissions/: concesiones activas del usuario con token."""
+
+    def setUp(self):
+        self.user = create_active_user(
+            username="perms-user",
+            email="perms@hornoraiz.test",
+        )
+        self.role = Role.objects.create(name="perms-lector", status=RecordStatus.ACTIVE)
+        RoleUser.objects.create(role=self.role, user=self.user, status=RecordStatus.ACTIVE)
+        self.list_resource = Resource.objects.create(
+            name="Listar insumos",
+            method=HttpMethod.GET,
+            route="api/catalog/supplies/",
+            status=RecordStatus.ACTIVE,
+        )
+        self.detail_resource = Resource.objects.create(
+            name="Editar insumo",
+            method=HttpMethod.PATCH,
+            route="api/catalog/supplies/<str:pk>/",
+            status=RecordStatus.ACTIVE,
+        )
+        ResourceRole.objects.create(
+            resource=self.list_resource, role=self.role, status=RecordStatus.ACTIVE
+        )
+        self.detail_grant = ResourceRole.objects.create(
+            resource=self.detail_resource, role=self.role, status=RecordStatus.ACTIVE
+        )
+
+    def _authenticate(self):
+        login = self.client.post(
+            "/api/auth/login/",
+            {"username": "perms-user", "password": PASSWORD},
+            format="json",
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
+
+    def test_route_to_path(self):
+        self.assertEqual(route_to_path("api/catalog/supplies/"), "/api/catalog/supplies")
+        self.assertEqual(route_to_path("api/sale/sales/<int:pk>/"), "/api/sale/sales/:id")
+
+    def test_requires_token(self):
+        response = self.client.get("/api/auth/permissions/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_lists_active_grants_in_camel_case(self):
+        self._authenticate()
+        response = self.client.get("/api/auth/permissions/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        body = response.json()
+        self.assertEqual(
+            body["permissions"],
+            [
+                {"method": "GET", "path": "/api/catalog/supplies", "roleId": self.role.id, "roleName": "perms-lector"},
+                {"method": "PATCH", "path": "/api/catalog/supplies/:id", "roleId": self.role.id, "roleName": "perms-lector"},
+            ],
+        )
+
+    def test_inactive_grant_is_not_listed(self):
+        self.detail_grant.status = RecordStatus.INACTIVE
+        self.detail_grant.save()
+        self._authenticate()
+        paths = [p["path"] for p in self.client.get("/api/auth/permissions/").json()["permissions"]]
+        self.assertEqual(paths, ["/api/catalog/supplies"])

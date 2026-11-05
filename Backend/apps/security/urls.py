@@ -3,6 +3,7 @@ from rest_framework.routers import SimpleRouter
 
 from apps.security.auth_views import LoginAPIView, LogoutAPIView, RefreshAPIView
 from apps.security.rbac_views import (
+    PermissionsAPIView,
     ProfileAPIView,
     ResourceRoleViewSet,
     ResourceViewSet,
@@ -18,6 +19,7 @@ urlpatterns = [
     path("auth/logout/", LogoutAPIView.as_view(), name="auth-logout"),
     # Perfil (JWT con token)
     path("auth/profile/", ProfileAPIView.as_view(), name="auth-profile"),
+    path("auth/permissions/", PermissionsAPIView.as_view(), name="auth-permissions"),
 ]
 
 # CRUD de la matriz RBAC (JWT con token + RBAC)
