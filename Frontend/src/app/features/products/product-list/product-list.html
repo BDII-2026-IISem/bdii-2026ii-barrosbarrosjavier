@@ -6,7 +6,7 @@
       : 'Administración: productos activos. La baja es lógica.'
   "
 >
-  <p-tag [value]="rows().length + ' activos'" severity="info" [rounded]="true" />
+  <p-tag [value]="rows().length + ' activos'" severity="secondary" [rounded]="true" />
   <p-button
     *appHasPermission="'POST /api/catalog/products'"
     label="Nuevo producto"

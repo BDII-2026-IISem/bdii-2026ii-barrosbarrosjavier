@@ -2,7 +2,7 @@
   title="Usuarios"
   subtitle="Cuentas del sistema. La baja es lógica: el usuario queda inactivo."
 >
-  <p-tag [value]="rows().length + ' usuarios'" severity="info" [rounded]="true" />
+  <p-tag [value]="rows().length + ' usuarios'" severity="secondary" [rounded]="true" />
   <p-button
     *appHasPermission="'POST /api/users'"
     label="Nuevo usuario"

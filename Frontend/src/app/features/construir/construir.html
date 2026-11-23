@@ -1,5 +1,9 @@
 <div class="flex min-h-screen flex-col bg-[#fbf6ee]">
-  <app-header (menuRequested)="onMenuToggle()" />
+  <app-header
+    [page]="title()"
+    [asideVisible]="!sidebarCollapsed()"
+    (menuRequested)="onMenuToggle()"
+  />
 
   <div class="flex flex-1">
     @if (!sidebarCollapsed()) {
@@ -28,10 +32,16 @@
 
 <p-drawer
   [(visible)]="mobileOpen"
-  header="Menú"
   position="left"
-  styleClass="w-72"
+  styleClass="w-72! max-w-[85vw]"
   [dt]="drawerTokens"
 >
-  <app-aside [items]="items" (navigated)="mobileOpen.set(false)" />
+  <ng-template #headless>
+    <app-aside
+      [items]="items"
+      [inDrawer]="true"
+      (navigated)="mobileOpen.set(false)"
+      (closeRequested)="mobileOpen.set(false)"
+    />
+  </ng-template>
 </p-drawer>

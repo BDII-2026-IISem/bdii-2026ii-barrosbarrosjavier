@@ -1,52 +1,57 @@
-<div class="flex min-h-screen flex-col bg-[#fbf6ee]">
-  <app-header
-    [showSession]="true"
-    [username]="username()"
-    [initials]="initials()"
-    [roleLabel]="roleLabel()"
-    [userItems]="userItems"
-    (menuRequested)="onMenuToggle()"
-  />
+<a
+  href="#contenido"
+  class="sr-only z-50 rounded-lg bg-amber-700 px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+>
+  Saltar al contenido
+</a>
 
-  <div class="flex flex-1">
-    @if (!sidebarCollapsed()) {
-      <aside class="hidden w-72 shrink-0 lg:block">
-        <app-aside
-          [items]="items()"
-          [showSession]="true"
-          [username]="username()"
-          [roleLabel]="roleLabel()"
-          [permissionCount]="session.permissionCount()"
-          (navigated)="mobileOpen.set(false)"
-          (logoutRequested)="logout()"
-        />
-      </aside>
-    }
+<div class="flex min-h-screen bg-[#faf6ef]">
+  @if (asideVisible()) {
+    <aside class="sticky top-0 h-screen w-64 shrink-0">
+      <app-aside [items]="items()" />
+    </aside>
+  }
 
-    <main id="contenido" class="min-w-0 flex-1 p-4 sm:p-6">
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-header
+      [showSession]="true"
+      [asideVisible]="asideVisible()"
+      [section]="section()"
+      [page]="page()"
+      [username]="username()"
+      [initials]="initials()"
+      [roleLabel]="roleSummary()"
+      [userItems]="userItems()"
+      (menuRequested)="onMenuToggle()"
+    />
+
+    <main
+      id="contenido"
+      tabindex="-1"
+      class="mx-auto w-full max-w-7xl min-w-0 flex-1 p-4 outline-none sm:p-6 lg:p-8"
+    >
       <router-outlet />
     </main>
-  </div>
 
-  <app-footer />
+    <app-footer />
+  </div>
 </div>
 
 <p-drawer
   [(visible)]="mobileOpen"
-  header="Menú"
   position="left"
-  styleClass="w-72"
+  styleClass="w-72! max-w-[85vw]"
   [dt]="drawerTokens"
+  ariaCloseLabel="Cerrar el menú"
 >
-  <app-aside
-    [items]="items()"
-    [showSession]="true"
-    [username]="username()"
-    [roleLabel]="roleLabel()"
-    [permissionCount]="session.permissionCount()"
-    (navigated)="mobileOpen.set(false)"
-    (logoutRequested)="logout()"
-  />
+  <ng-template #headless>
+    <app-aside
+      [items]="items()"
+      [inDrawer]="true"
+      (navigated)="mobileOpen.set(false)"
+      (closeRequested)="mobileOpen.set(false)"
+    />
+  </ng-template>
 </p-drawer>
 
 <p-confirmdialog />

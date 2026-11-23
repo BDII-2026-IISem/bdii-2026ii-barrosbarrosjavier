@@ -2,7 +2,7 @@
   title="Ventas"
   subtitle="Registro de ventas con sus líneas. El total lo calcula el servidor."
 >
-  <p-tag [value]="products().length + ' productos disponibles'" severity="info" [rounded]="true" />
+  <p-tag [value]="products().length + ' productos disponibles'" severity="secondary" [rounded]="true" />
   <p-button
     *appHasPermission="'POST /api/sale/sales'"
     label="Nueva venta"

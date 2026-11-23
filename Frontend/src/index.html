@@ -1,17 +1,245 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
   <head>
     <meta charset="utf-8" />
-    <title>HornoRaíz · Angular 22</title>
+    <title>HornoRaíz · Producción y venta de panadería</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+    <!-- Descripción y autoría -->
     <meta
       name="description"
-      content="Frontend de HornoRaíz: producción y venta de panadería (Angular 22, PrimeNG y Tailwind)."
+      content="Panel de HornoRaíz para la panadería: recetas, insumos, productos, ventas y permisos por rol, conectado a una API Django."
     />
-    <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta name="author" content="Javier Rafael Barros Barros" />
+    <meta name="application-name" content="HornoRaíz" />
+    <meta name="generator" content="Angular 22 · PrimeNG 22 · Tailwind CSS 4" />
+    <meta
+      name="keywords"
+      content="HornoRaíz, panadería, recetas, insumos, inventario, ventas, Angular, Django, Universidad de La Guajira"
+    />
+    <!-- Panel con login: no se indexa en buscadores (las vistas previas al compartir sí funcionan) -->
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href="https://hornoraiz.62-146-229-169.sslip.io/" />
+
+    <!-- Vista previa al compartir el enlace (WhatsApp, Telegram, Facebook, LinkedIn…) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HornoRaíz" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:url" content="https://hornoraiz.62-146-229-169.sslip.io/" />
+    <meta property="og:title" content="HornoRaíz · Producción y venta de panadería" />
+    <meta
+      property="og:description"
+      content="Panel de HornoRaíz para la panadería: recetas, insumos, productos, ventas y permisos por rol, conectado a una API Django."
+    />
+    <meta
+      property="og:image"
+      content="https://hornoraiz.62-146-229-169.sslip.io/brand/og-image.png"
+    />
+    <meta
+      property="og:image:secure_url"
+      content="https://hornoraiz.62-146-229-169.sslip.io/brand/og-image.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Logo de HornoRaíz con el lema «Del horno a la vitrina»."
+    />
+
+    <!-- X / Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="HornoRaíz · Producción y venta de panadería" />
+    <meta
+      name="twitter:description"
+      content="Panel de HornoRaíz para la panadería: recetas, insumos, productos, ventas y permisos por rol, conectado a una API Django."
+    />
+    <meta
+      name="twitter:image"
+      content="https://hornoraiz.62-146-229-169.sslip.io/brand/og-image.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Logo de HornoRaíz con el lema «Del horno a la vitrina»."
+    />
+
+    <!-- Iconos, instalación como app y color de la barra del navegador -->
+    <!-- ?v=2: obliga a los navegadores a dejar el icono viejo de Angular guardado en caché -->
+    <link rel="icon" href="icon.ico?v=2" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256" />
+    <link rel="shortcut icon" href="favicon.ico?v=2" />
+    <link rel="icon" type="image/svg+xml" href="brand/hornoraiz-mark.svg?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="brand/apple-touch-icon.png?v=2" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0c0a09" />
+    <meta name="color-scheme" content="light" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="HornoRaíz" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- Windows: mosaico al anclar el sitio -->
+    <meta name="msapplication-TileColor" content="#0c0a09" />
+    <meta name="msapplication-TileImage" content="brand/icon-192.png?v=2" />
+    <!--
+      Pantalla de arranque: se ve mientras el navegador descarga Angular y
+      desaparece sola cuando <app-root> se pinta. CSS propio porque Tailwind
+      todavía no está cargado.
+    -->
+    <style>
+      .hr-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        background: radial-gradient(circle at 50% 45%, #292524 0%, #0c0a09 70%);
+        font-family: system-ui, sans-serif;
+      }
+      .hr-splash svg {
+        width: 150px;
+        height: 123px;
+        overflow: visible;
+        animation: hr-in 700ms cubic-bezier(0.2, 0.9, 0.2, 1.2) both;
+      }
+      .hr-splash .base {
+        fill: none;
+        stroke: #fde68a;
+        stroke-opacity: 0.28;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        animation: hr-glow 1.8s ease-in-out infinite;
+      }
+      .hr-splash .halo path,
+      .hr-splash .core path {
+        fill: none;
+        stroke-linecap: round;
+        stroke-dasharray: 22 78;
+        animation: hr-trace 1.6s linear infinite;
+      }
+      .hr-splash .halo path {
+        stroke: #f59e0b;
+        stroke-width: 8;
+        filter: blur(3.5px);
+      }
+      .hr-splash .core path {
+        stroke: url(#hr-splash-luz);
+        stroke-width: 3;
+      }
+      .hr-splash p {
+        margin: 0;
+        color: rgb(254 243 199 / 0.8);
+        font-size: 0.8rem;
+        font-weight: 500;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        animation: hr-glow 1.8s ease-in-out infinite;
+      }
+      @keyframes hr-in {
+        0% {
+          opacity: 0;
+          transform: scale(0.6) rotate(-8deg);
+          filter: blur(6px);
+        }
+        60% {
+          opacity: 1;
+          filter: blur(0);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1) rotate(0);
+        }
+      }
+      @keyframes hr-trace {
+        from {
+          stroke-dashoffset: 100;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @keyframes hr-glow {
+        0%,
+        100% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hr-splash * {
+          animation: none !important;
+        }
+      }
+    </style>
   </head>
-  <body class="m-0 bg-slate-100 font-sans text-slate-900">
-    <app-root></app-root>
+  <body class="m-0 bg-[#faf6ef] font-sans text-stone-900">
+    <app-root>
+      <div class="hr-splash" role="status">
+        <svg viewBox="14 44 122 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="hr-splash-luz" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="0.5" stop-color="#fbbf24" />
+              <stop offset="1" stop-color="#f97316" />
+            </linearGradient>
+          </defs>
+          <g class="base">
+            <path d="M30 104 A45 45 0 0 1 120 104" />
+            <path d="M29 104 H121 A5 5 0 0 1 121 114 H29 A5 5 0 0 1 29 104 Z" />
+            <path d="M47 94 A28 12 0 1 0 103 94 A28 12 0 1 0 47 94 Z" />
+            <path d="M60 90 Q64 84 68 90" />
+            <path d="M72 88 Q76 82 80 88" />
+            <path d="M84 90 Q88 84 92 90" />
+            <path d="M75 114 V130" />
+            <path d="M75 122 L66 130" />
+            <path d="M75 122 L84 130" />
+          </g>
+          <g class="halo">
+            <path d="M30 104 A45 45 0 0 1 120 104" pathLength="100" style="animation-delay: 0ms" />
+            <path
+              d="M29 104 H121 A5 5 0 0 1 121 114 H29 A5 5 0 0 1 29 104 Z"
+              pathLength="100"
+              style="animation-delay: -170ms"
+            />
+            <path
+              d="M47 94 A28 12 0 1 0 103 94 A28 12 0 1 0 47 94 Z"
+              pathLength="100"
+              style="animation-delay: -340ms"
+            />
+            <path d="M60 90 Q64 84 68 90" pathLength="100" style="animation-delay: -510ms" />
+            <path d="M72 88 Q76 82 80 88" pathLength="100" style="animation-delay: -680ms" />
+            <path d="M84 90 Q88 84 92 90" pathLength="100" style="animation-delay: -850ms" />
+            <path d="M75 114 V130" pathLength="100" style="animation-delay: -1020ms" />
+            <path d="M75 122 L66 130" pathLength="100" style="animation-delay: -1190ms" />
+            <path d="M75 122 L84 130" pathLength="100" style="animation-delay: -1360ms" />
+          </g>
+          <g class="core">
+            <path d="M30 104 A45 45 0 0 1 120 104" pathLength="100" style="animation-delay: 0ms" />
+            <path
+              d="M29 104 H121 A5 5 0 0 1 121 114 H29 A5 5 0 0 1 29 104 Z"
+              pathLength="100"
+              style="animation-delay: -170ms"
+            />
+            <path
+              d="M47 94 A28 12 0 1 0 103 94 A28 12 0 1 0 47 94 Z"
+              pathLength="100"
+              style="animation-delay: -340ms"
+            />
+            <path d="M60 90 Q64 84 68 90" pathLength="100" style="animation-delay: -510ms" />
+            <path d="M72 88 Q76 82 80 88" pathLength="100" style="animation-delay: -680ms" />
+            <path d="M84 90 Q88 84 92 90" pathLength="100" style="animation-delay: -850ms" />
+            <path d="M75 114 V130" pathLength="100" style="animation-delay: -1020ms" />
+            <path d="M75 122 L66 130" pathLength="100" style="animation-delay: -1190ms" />
+            <path d="M75 122 L84 130" pathLength="100" style="animation-delay: -1360ms" />
+          </g>
+        </svg>
+        <p>Encendiendo el horno</p>
+      </div>
+    </app-root>
   </body>
 </html>

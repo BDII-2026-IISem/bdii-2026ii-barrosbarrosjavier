@@ -151,6 +151,16 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/matriz',
+        title: 'Matriz de permisos · HornoRaíz',
+        canActivate: [permissionGuard],
+        data: { permission: 'GET /api/resource-roles' },
+        loadComponent: () =>
+          import('./features/admin/permission-matrix/permission-matrix').then(
+            (m) => m.PermissionMatrix,
+          ),
+      },
+      {
         path: 'perfil',
         title: 'Mi perfil · HornoRaíz',
         canActivate: [authOnlyGuard],

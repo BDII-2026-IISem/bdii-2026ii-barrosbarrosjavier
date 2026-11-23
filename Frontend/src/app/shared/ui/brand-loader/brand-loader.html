@@ -1,0 +1,74 @@
+<svg
+  viewBox="14 44 122 100"
+  [attr.width]="size()"
+  [attr.height]="size() * 0.82"
+  class="animate-brand-in overflow-visible motion-reduce:animate-none"
+  aria-hidden="true"
+>
+  <defs>
+    <linearGradient [attr.id]="uid + '-luz'" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" [attr.stop-color]="overlay() ? '#ffffff' : '#fbbf24'" />
+      <stop offset="0.5" stop-color="#fbbf24" />
+      <stop offset="1" stop-color="#f97316" />
+    </linearGradient>
+    <filter [attr.id]="uid + '-brillo'" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.5" />
+    </filter>
+  </defs>
+
+  <!-- 1. El logo «transparente»: solo contornos tenues que laten -->
+  <g
+    fill="none"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    [attr.stroke]="overlay() ? '#fde68a' : '#a8a29e'"
+    class="animate-brand-glow motion-reduce:animate-none"
+    [attr.stroke-opacity]="overlay() ? 0.28 : 0.45"
+  >
+    @for (d of paths; track $index) {
+      <path [attr.d]="d" />
+    }
+  </g>
+
+  <!-- 2. Halo difuso de la luz -->
+  <g
+    fill="none"
+    stroke="#f59e0b"
+    stroke-width="8"
+    stroke-linecap="round"
+    [attr.filter]="'url(#' + uid + '-brillo)'"
+  >
+    @for (d of paths; track $index) {
+      <path
+        [attr.d]="d"
+        pathLength="100"
+        stroke-dasharray="22 78"
+        class="animate-brand-trace motion-reduce:animate-none"
+        [style.animation-delay.ms]="$index * -170"
+      />
+    }
+  </g>
+
+  <!-- 3. Núcleo nítido de la luz -->
+  <g fill="none" [attr.stroke]="'url(#' + uid + '-luz)'" stroke-width="3" stroke-linecap="round">
+    @for (d of paths; track $index) {
+      <path
+        [attr.d]="d"
+        pathLength="100"
+        stroke-dasharray="22 78"
+        class="animate-brand-trace motion-reduce:animate-none"
+        [style.animation-delay.ms]="$index * -170"
+      />
+    }
+  </g>
+</svg>
+
+@if (label()) {
+  <p
+    class="animate-brand-glow text-sm font-medium tracking-[0.2em] uppercase motion-reduce:animate-none"
+    [class]="overlay() ? 'text-amber-100/80' : 'text-stone-500'"
+  >
+    {{ label() }}
+  </p>
+}

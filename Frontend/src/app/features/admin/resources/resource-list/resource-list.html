@@ -1,5 +1,5 @@
 <app-page-header title="Recursos" subtitle="Cada recurso es un verbo y una ruta de la API.">
-  <p-tag [value]="rows().length + ' recursos'" severity="info" [rounded]="true" />
+  <p-tag [value]="rows().length + ' recursos'" severity="secondary" [rounded]="true" />
   <p-button
     *appHasPermission="'POST /api/resources'"
     label="Nuevo recurso"

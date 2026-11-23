@@ -1,0 +1,285 @@
+<app-page-header
+  title="Matriz de permisos"
+  subtitle="Marca qué puede hacer cada rol sobre cada tabla. Cada casilla crea, reactiva o retira concesiones."
+>
+  @if (selectedRole()) {
+    <p-tag
+      [value]="grantedCells() + ' casillas concedidas'"
+      severity="secondary"
+      [rounded]="true"
+    />
+  }
+</app-page-header>
+
+@if (error()) {
+  <div class="mb-4">
+    <p-message severity="error">{{ error() }}</p-message>
+  </div>
+}
+
+<div class="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
+  <!-- Roles -->
+  <aside class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
+    <h2 class="mb-3 font-serif text-lg font-bold text-stone-900">Roles</h2>
+    <p-iconfield class="mb-3 block">
+      <p-inputicon><i class="pi pi-search" aria-hidden="true"></i></p-inputicon>
+      <input
+        pInputText
+        type="search"
+        class="w-full"
+        aria-label="Buscar rol"
+        placeholder="Buscar rol…"
+        [value]="roleSearch()"
+        (input)="roleSearch.set($any($event.target).value)"
+      />
+    </p-iconfield>
+    <nav aria-label="Roles" class="flex flex-col gap-1">
+      @for (role of visibleRoles(); track role.id) {
+        <button
+          type="button"
+          class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors"
+          [class]="
+            role.id === roleId()
+              ? 'bg-amber-100 font-semibold text-amber-900 ring-1 ring-amber-300'
+              : 'text-stone-700 hover:bg-stone-100'
+          "
+          [attr.aria-current]="role.id === roleId() ? 'true' : null"
+          (click)="selectRole(role.id)"
+        >
+          <span class="truncate">{{ role.name }}</span>
+          @if (role.id === roleId()) {
+            <i class="pi pi-angle-right text-xs" aria-hidden="true"></i>
+          }
+        </button>
+      } @empty {
+        <p class="text-sm text-stone-500">{{ loading() ? 'Cargando…' : 'Sin roles activos.' }}</p>
+      }
+    </nav>
+  </aside>
+
+  <!-- Matriz del rol elegido -->
+  <section class="min-w-0 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200 sm:p-5">
+    @if (loading() && !matrix().length) {
+      <app-brand-loader class="py-16" [size]="72" label="Cargando permisos…" />
+    } @else if (!selectedRole()) {
+      <app-empty-state
+        icon="pi pi-id-card"
+        title="Elige un rol"
+        message="Selecciona un rol para editar sus permisos."
+      />
+    } @else {
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="font-serif text-xl font-bold break-words text-stone-900">
+            Permisos de «{{ selectedRole()!.name }}»
+          </h2>
+          @if (selectedRole()!.description) {
+            <p class="text-sm text-stone-500">{{ selectedRole()!.description }}</p>
+          }
+        </div>
+        @if (canEdit()) {
+          <div class="flex flex-wrap gap-2">
+            <p-button
+              label="Marcar todo"
+              icon="pi pi-check-square"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="setAll(true)"
+            />
+            <p-button
+              label="Desmarcar todo"
+              icon="pi pi-stop"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="setAll(false)"
+            />
+            <p-button
+              label="Descartar"
+              icon="pi pi-undo"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              [disabled]="!changes()"
+              (onClick)="discard()"
+            />
+            <p-button
+              [label]="changes() ? 'Guardar cambios (' + changes() + ')' : 'Guardar cambios'"
+              icon="pi pi-save"
+              size="small"
+              [disabled]="!changes()"
+              [loading]="saving()"
+              (onClick)="save()"
+            />
+          </div>
+        }
+      </div>
+
+      @if (!canEdit()) {
+        <div class="mb-4">
+          <p-message severity="info">
+            Solo lectura: editar la matriz pide POST, PATCH y DELETE sobre /api/resource-roles.
+          </p-message>
+        </div>
+      } @else if (isOwnRole()) {
+        <div class="mb-4">
+          <p-message severity="warn">
+            Tienes este rol. Si le quitas «Concesiones» o «Recursos» perderás el acceso a esta
+            pantalla.
+          </p-message>
+        </div>
+      }
+
+      <p-iconfield class="mb-3 block max-w-sm">
+        <p-inputicon><i class="pi pi-search" aria-hidden="true"></i></p-inputicon>
+        <input
+          pInputText
+          type="search"
+          class="w-full"
+          aria-label="Buscar tabla"
+          placeholder="Buscar tabla o ruta…"
+          [value]="rowSearch()"
+          (input)="rowSearch.set($any($event.target).value)"
+        />
+      </p-iconfield>
+
+      <div class="overflow-x-auto rounded-xl ring-1 ring-stone-200">
+        <table class="w-full min-w-xl border-collapse text-sm">
+          <caption class="sr-only">
+            Permisos CRUD del rol
+            {{
+              selectedRole()!.name
+            }}
+            por tabla
+          </caption>
+          <thead class="bg-stone-50 text-stone-600">
+            <tr>
+              <th scope="col" class="px-4 py-3 text-left font-semibold">Tabla</th>
+              @for (a of actions; track a) {
+                <th scope="col" class="px-3 py-3 text-center font-semibold">
+                  <span class="block">{{ headers[a] }}</span>
+                  <span class="block font-mono text-[11px] font-normal text-stone-400">{{
+                    verbs[a]
+                  }}</span>
+                  @if (canEdit()) {
+                    <span class="mt-1 flex justify-center gap-1">
+                      <button
+                        type="button"
+                        class="rounded px-1 text-[11px] text-amber-700 hover:bg-amber-50"
+                        [attr.aria-label]="'Marcar columna ' + headers[a]"
+                        (click)="setColumn(a, true)"
+                      >
+                        todo
+                      </button>
+                      <button
+                        type="button"
+                        class="rounded px-1 text-[11px] text-stone-500 hover:bg-stone-100"
+                        [attr.aria-label]="'Desmarcar columna ' + headers[a]"
+                        (click)="setColumn(a, false)"
+                      >
+                        nada
+                      </button>
+                    </span>
+                  }
+                </th>
+              }
+              @if (canEdit()) {
+                <th scope="col" class="px-3 py-3 text-center font-semibold">Fila</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleRows(); track row.key) {
+              <tr class="border-t border-stone-200 hover:bg-amber-50/40">
+                <th scope="row" class="px-4 py-3 text-left font-normal">
+                  <span class="block font-semibold text-stone-900">{{ row.label }}</span>
+                  <span class="block font-mono text-xs break-all text-stone-400">{{
+                    row.key
+                  }}</span>
+                </th>
+                @for (a of actions; track a) {
+                  <td class="px-3 py-3 text-center" [class.bg-amber-100]="dirty(row, a)">
+                    @if (has(row, a)) {
+                      <input
+                        type="checkbox"
+                        class="size-5 cursor-pointer accent-amber-700 disabled:cursor-not-allowed"
+                        [checked]="checked(row, a)"
+                        [indeterminate]="partial(row, a)"
+                        [disabled]="!canEdit() || saving()"
+                        [title]="cellTitle(row, a)"
+                        [attr.aria-label]="headers[a] + ' ' + row.label"
+                        (change)="toggle(row, a, $any($event.target).checked)"
+                      />
+                    } @else {
+                      <span class="text-stone-300" aria-label="No existe">—</span>
+                    }
+                  </td>
+                }
+                @if (canEdit()) {
+                  <td class="px-3 py-3 text-center whitespace-nowrap">
+                    <p-button
+                      icon="pi pi-check"
+                      size="small"
+                      [text]="true"
+                      [rounded]="true"
+                      severity="success"
+                      [ariaLabel]="'Conceder toda la fila ' + row.label"
+                      (onClick)="setRow(row, true)"
+                    />
+                    <p-button
+                      icon="pi pi-times"
+                      size="small"
+                      [text]="true"
+                      [rounded]="true"
+                      severity="danger"
+                      [ariaLabel]="'Retirar toda la fila ' + row.label"
+                      (onClick)="setRow(row, false)"
+                    />
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="canEdit() ? 6 : 5">
+                  <app-empty-state
+                    icon="pi pi-sitemap"
+                    title="Sin tablas"
+                    message="No hay recursos activos que coincidan."
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
+        <span
+          ><input
+            type="checkbox"
+            class="size-3 accent-amber-700"
+            checked
+            disabled
+            aria-hidden="true"
+          />
+          concedida</span
+        >
+        <span
+          ><input
+            type="checkbox"
+            class="size-3 accent-amber-700"
+            [indeterminate]="true"
+            disabled
+            aria-hidden="true"
+          />
+          parcial (solo la lista o solo el detalle)</span
+        >
+        <span
+          ><span class="inline-block size-3 rounded-sm bg-amber-100 align-middle"></span> cambio sin
+          guardar</span
+        >
+      </p>
+    }
+  </section>
+</div>

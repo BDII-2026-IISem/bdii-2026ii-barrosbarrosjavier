@@ -1,4 +1,14 @@
 <router-outlet />
 
+@if (booting()) {
+  <app-brand-loader
+    [overlay]="true"
+    [solid]="true"
+    [size]="150"
+    label="Encendiendo el horno"
+    animate.leave="animate-fade-out"
+  />
+}
+
 <!-- Avisos globales: también en /login (fuera del Shell), p. ej. «Sesión vencida» -->
 <p-toast position="top-right" />

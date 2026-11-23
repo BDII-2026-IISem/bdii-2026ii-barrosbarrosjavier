@@ -91,6 +91,12 @@ export const NAV: NavGroup[] = [
         routerLink: '/admin/permisos',
         permission: 'GET /api/resource-roles',
       },
+      {
+        label: 'Matriz de permisos',
+        icon: 'pi pi-th-large',
+        routerLink: '/admin/matriz',
+        permission: 'GET /api/resource-roles',
+      },
     ],
   },
 ];

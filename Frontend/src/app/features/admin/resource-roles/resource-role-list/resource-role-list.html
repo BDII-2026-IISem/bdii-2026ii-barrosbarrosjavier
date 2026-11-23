@@ -2,7 +2,7 @@
   title="Concesiones"
   subtitle="Qué recursos puede usar cada rol. Retirar es una baja lógica."
 >
-  <p-tag [value]="rows().length + ' concesiones'" severity="info" [rounded]="true" />
+  <p-tag [value]="rows().length + ' concesiones'" severity="secondary" [rounded]="true" />
   <p-button
     *appHasPermission="'POST /api/resource-roles'"
     label="Conceder permiso"

@@ -2,9 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
-import { PasswordModule } from 'primeng/password';
 import { environment } from '../../../../environments/environment';
 import { LoginRequest } from '../../../core/models/auth.model';
 import { AuthService } from '../../../core/services/auth';
@@ -13,7 +11,7 @@ import { toApiMessage } from '../../../core/utils/api-message';
 import { firstAllowedRoute } from '../../../layout/shell/nav.config';
 
 @Component({
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, PasswordModule],
+  imports: [ReactiveFormsModule, ButtonModule, MessageModule],
   selector: 'app-login',
   styleUrl: './login.css',
   templateUrl: './login.html',
@@ -29,6 +27,9 @@ export class Login {
   protected readonly appName = environment.appName;
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly showPassword = signal(false);
+  /** Sacude la tarjeta cuando el envío falla (datos vacíos o credenciales malas). */
+  readonly shaking = signal(false);
 
   readonly form = this.fb.group({
     identifier: ['', Validators.required],
@@ -43,6 +44,7 @@ export class Login {
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.shake();
       return;
     }
     const { identifier, password } = this.form.getRawValue();
@@ -62,8 +64,16 @@ export class Login {
       error: (err: unknown) => {
         this.loading.set(false);
         this.error.set(toApiMessage(err));
+        this.shake();
       },
     });
+  }
+
+  // Quitar y volver a poner la clase reinicia la animación
+  private shake(): void {
+    this.shaking.set(false);
+    requestAnimationFrame(() => this.shaking.set(true));
+    setTimeout(() => this.shaking.set(false), 500);
   }
 
   // Solo rutas internas y nunca de vuelta a /login; si no hay, la primera pantalla permitida

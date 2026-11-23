@@ -3493,3 +3493,587 @@ Para publicar en un subdirectorio: `ng build --base-href /hornoraiz/`.
 | AC-F11-08 | Lista de comprobación completa | Lista de comprobación | PASS |
 
 Todos los AC que aplican pasan. El frontend de HornoRaíz queda cerrado: Fase I (ISS-01 a ISS-07) y Fase II (ISS-08 a ISS-11).
+
+---
+
+## ISS-12 — Matriz de permisos (extensión fuera de la guía)
+
+### Narrativa
+
+Con ISS-10 la aplicación ya administra la matriz RBAC, pero conceder un permiso es una fila a la vez: elegir un rol, buscar «GET /api/catalog/recipes» en una lista de 77 recursos y repetir lo mismo para `/api/catalog/recipes/:id`. Para que un rol lea, cree, edite y elimine recetas hay que hacer seis concesiones. Esta extensión, que no está en la guía, añade una pantalla de casillas: a la izquierda los roles y a la derecha una tabla con una fila por cada tabla del negocio y cuatro columnas CRUD. Marcar o desmarcar casillas y pulsar «Guardar» se traduce en las concesiones que hagan falta en `/api/resource-roles/`.
+
+### Objetivo
+
+Administrar los permisos de cada rol como una matriz tabla × Crear/Leer/Actualizar/Eliminar, sin tocar el backend: se usan los mismos servicios de ISS-10 (`RoleApi`, `ResourceApi`, `ResourceRoleApi`) y el backend sigue validando cada petición con `HasResourceAccess`.
+
+### Requisitos
+
+- ISS-10 superado: servicios RBAC con baja lógica y reactivación.
+- `demo_front` con el rol `seguridad` (GET, POST, PATCH y DELETE sobre `/api/resource-roles`, `/api/roles` y `/api/resources`).
+- `demo_lector` con el rol `lector` para comprobar el efecto en otra sesión.
+
+### Construcción
+
+#### 12.1 Modelo de la matriz
+
+`src/app/core/models/permission-matrix.model.ts` define las cuatro acciones y cómo cae cada verbo HTTP:
+
+| Verbo | Acción |
+|---|---|
+| `POST` | `create` (Crear) |
+| `GET` | `read` (Leer) |
+| `PUT`, `PATCH` | `update` (Actualizar) |
+| `DELETE` | `delete` (Eliminar) |
+
+Una `MatrixRow` es una tabla del negocio (`/api/catalog/recipes`); cada una de sus cuatro celdas guarda los recursos que le corresponden. Así, `GET /api/catalog/recipes` y `GET /api/catalog/recipes/:id` caen en la misma casilla «Leer».
+
+#### 12.2 Construir la matriz a partir de los recursos
+
+`src/app/core/utils/permission-matrix.ts` contiene funciones puras:
+
+- `resourceKey(route)`: usa `routeToPath` de ISS-10 y quita el `:id` final, de modo que `api/catalog/recipes/<int:pk>/` queda como `/api/catalog/recipes`.
+- `rowLabel(key)`: nombre en pantalla según el último tramo de la ruta (`recipe-supplies` → «Insumos por receta»).
+- `buildMatrix(resources)`: agrupa los recursos activos por tabla y acción. Con los 77 recursos de la semilla salen **14 filas**. `/api/catalog/products/available` es una fila aparte que solo tiene «Leer».
+
+#### 12.3 Componente `features/admin/permission-matrix`
+
+```bash
+ng generate component features/admin/permission-matrix --skip-tests --defaults
+```
+
+`permission-matrix.ts` carga en paralelo roles, recursos y concesiones (`forkJoin`) y trabaja con signals:
+
+- **Estado de cada casilla** según las concesiones activas del rol: `all` si todos sus recursos están concedidos, `some` si solo una parte y `none` si ninguno. El estado `some` se muestra como casilla indeterminada (–). Es el caso del rol `lector`, que tiene `GET /api/catalog/supplies` pero no `GET /api/catalog/supplies/:id`.
+- **Borrador (`draft`)**: los clics no llaman a la API, solo guardan el valor deseado por casilla. La casilla cambiada se resalta en ámbar y el botón muestra «Guardar cambios (n)». «Descartar» vacía el borrador. Al cambiar de rol con cambios pendientes se pide confirmación.
+- **Atajos**: «Marcar todo», «Desmarcar todo», «todo / nada» por columna (aplica a las filas visibles) y ✓ / ✕ por fila.
+- **Guardar**: por cada casilla cambiada y cada recurso de esa casilla:
+  - marcar, si la concesión no existe → `POST /api/resource-roles/` con `{role, resource, status: 'active'}`;
+  - marcar, si la concesión existe inactiva → `PATCH /api/resource-roles/:id/` con `{status: 'active'}` (la restricción `resource_role_unique` no permite un segundo POST);
+  - desmarcar, si la concesión está activa → `DELETE /api/resource-roles/:id/` (baja lógica).
+- **Rol propio**: si el rol elegido es uno de los del usuario se muestra un aviso, y tras guardar se vuelve a pedir `/auth/profile/` y `/auth/permissions/` (`AuthService.me()`) para que el menú y los botones se recalculen sin cerrar sesión.
+- **Solo lectura**: si falta POST, PATCH o DELETE sobre `/api/resource-roles`, las casillas se ven deshabilitadas y no aparecen los botones de edición.
+
+La plantilla usa Tailwind con la paleta de la aplicación. La tabla es una `<table>` nativa con `caption`, `th scope` y un `aria-label` en cada casilla («Leer Recetas»). El `.css` queda sin reglas, como en el resto de pantallas. Al pasar el cursor por una casilla se ven las rutas exactas de Django que cubre.
+
+#### 12.4 Ruta y menú
+
+```ts
+// app.routes.ts, dentro del Shell
+{
+  path: 'admin/matriz',
+  title: 'Matriz de permisos · HornoRaíz',
+  canActivate: [permissionGuard],
+  data: { permission: 'GET /api/resource-roles' },
+  loadComponent: () =>
+    import('./features/admin/permission-matrix/permission-matrix').then((m) => m.PermissionMatrix),
+},
+```
+
+En `nav.config.ts`, el grupo **Seguridad** suma «Matriz de permisos» (`pi pi-th-large`) con el mismo permiso. La pantalla de «Concesiones» de ISS-10 se mantiene para ver cada fila con su estado.
+
+### Origen y diferencias con la referencia
+
+La idea viene de la sección final «CRUD RBAC – roles y permisos» del informe de WayuuTravel (repositorio `bdii-2026ii-gonzalezballestaj`). Se reescribió para HornoRaíz con estos cambios:
+
+| WayuuTravel | HornoRaíz |
+|---|---|
+| Servicio `security-api.ts` propio | Reutiliza `RoleApi`, `ResourceApi` y `ResourceRoleApi` de ISS-10 |
+| Estilos en `permissions-matrix.css` (morado) | Tailwind con la paleta de HornoRaíz; `.css` sin reglas |
+| Casilla marcada solo si todo está concedido | Tres estados: concedida, parcial (–) y sin conceder |
+| Etiquetas de su dominio (clientes, paquetes…) | Las 14 tablas de HornoRaíz |
+| Sin control de permisos en la pantalla | Ruta con `permissionGuard`, menú filtrado y modo solo lectura |
+| — | Columnas y filas completas, aviso de rol propio, recarga de la sesión propia y confirmación al cambiar de rol con cambios pendientes |
+
+### Explicación
+
+- **No hay endpoint nuevo:** una casilla es solo una forma de ver varias filas de `resource_roles`; el backend no cambia y sigue siendo quien decide (`HasResourceAccess`).
+- **Lista y detalle juntos:** para el usuario «leer recetas» es una sola cosa, aunque en Django son dos rutas. Agruparlas evita dejar la lista sin el detalle, o al revés, por descuido. Las concesiones antiguas que solo cubren una de las dos se ven como parciales y no se ocultan.
+- **Reactivar en lugar de crear:** se conserva el historial (`created_at`) y se respeta la unicidad (rol, recurso).
+- **Nada se decide por nombre de rol:** el aviso de «rol propio» compara con los roles de la sesión, pero los permisos siguen evaluándose por concesión.
+
+### Criterios de aceptación
+
+- **AC-F12-01:** la matriz agrupa los 77 recursos en 14 tablas × 4 acciones y muestra el estado parcial.
+- **AC-F12-02:** marcar y guardar crea (POST) o reactiva (PATCH) las concesiones; desmarcar las retira (DELETE lógico).
+- **AC-F12-03:** el cambio llega a otro usuario: `demo_lector` ve «Recetas» tras la concesión y vuelve a `/forbidden` al retirarla.
+- **AC-F12-04:** el borrador se puede descartar y el contador refleja solo los cambios reales.
+- **AC-F12-05:** la ruta está protegida, aparece en el menú de Seguridad y avisa cuando se edita un rol propio.
+- **AC-F12-06:** `ng build` de producción con código 0 y sin avisos; a 400 px no hay desplazamiento horizontal.
+
+### Verificación
+
+Recorrido real con el build de desarrollo (`ng serve`) contra Django en `:8010`:
+
+| Paso | Acción | Petición | Resultado |
+|---|---|---|---|
+| 1 | `demo_front` abre `/admin/matriz` y elige `lector` | GET roles, resources, resource-roles | 14 filas, 2 casillas completas; Insumos y Productos · Leer parciales |
+| 2 | `demo_lector` entra | — | Menú sin «Recetas» |
+| 3 | Marcar Recetas · Leer | — | Casilla ámbar, «Guardar cambios (1)» |
+| 4 | Guardar | 2 × `POST /api/resource-roles/` → 201 (`{"role":6,"resource":16,…}` y `resource 14`) | «2 concesiones actualizadas para «lector»» |
+| 5 | `demo_lector` vuelve a entrar | `GET /api/catalog/recipes/` → 200 | Menú con «Recetas»; la lista carga 6 recetas |
+| 6 | Desmarcar y guardar | 2 × `DELETE /api/resource-roles/130/`, `131/` → 204 | `demo_lector` vuelve a `/forbidden?permission=GET /api/catalog/recipes` |
+| 7 | Marcar otra vez y guardar | 2 × `PATCH …/130/`, `131/` con `{"status":"active"}` → 200 | Reactivación, sin un POST duplicado |
+| 8 | Desmarcar y guardar | 2 × `DELETE` → 204 | `lector` queda como al principio (5 concesiones activas) |
+| 9 | «Marcar todo» y «Descartar» | — | «Guardar cambios (50)» → «Guardar cambios» |
+| 10 | Elegir `seguridad` (rol de `demo_front`) | — | Aviso de rol propio |
+| 11 | 400 px | — | `scrollWidth` = 400 |
+
+```bash
+ng build --configuration production
+```
+
+Resultado: código 0, sin avisos, **693.91 kB** iniciales (por debajo de 750 kB); `permission-matrix` es un chunk diferido de 16.39 kB.
+
+`npm test` no se ejecuta: el proyecto no usa `.spec.ts`.
+
+**Evidencia EVI-F12-01** — Modelo de la matriz y `permission-matrix.ts` (funciones puras):
+
+![Modelo y utilidades](evidencias/frontend/EVI-F12-01-modelo-y-util.png)
+
+**Evidencia EVI-F12-02** — Componente `PermissionMatrix` y menú con «Matriz de permisos»:
+
+![Componente y menú](evidencias/frontend/EVI-F12-02-componente-y-ruta.png)
+
+**Evidencia EVI-F12-03** — Matriz del rol `lector`: Leer concedido en Productos disponibles y Ventas, parcial en Insumos y Productos:
+
+![Matriz de lector](evidencias/frontend/EVI-F12-03-matriz-lector.png)
+
+**Evidencia EVI-F12-04** — Cambio pendiente en Recetas · Leer y «Guardar cambios (1)»:
+
+![Cambio pendiente](evidencias/frontend/EVI-F12-04-cambio-pendiente.png)
+
+**Evidencia EVI-F12-05** — Guardado: «2 concesiones actualizadas para «lector»» y 3 casillas concedidas:
+
+![Guardado](evidencias/frontend/EVI-F12-05-guardado.png)
+
+**Evidencia EVI-F12-06** — `demo_lector` con «Recetas» en el menú y la lista cargada:
+
+![Lector con recetas](evidencias/frontend/EVI-F12-06-lector-recetas.png)
+
+**Evidencia EVI-F12-07** — Tras retirar el permiso, `demo_lector` llega a `/forbidden`:
+
+![Lector sin recetas](evidencias/frontend/EVI-F12-07-lector-forbidden.png)
+
+**Evidencia EVI-F12-08** — Aviso al editar `seguridad`, un rol propio:
+
+![Rol propio](evidencias/frontend/EVI-F12-08-rol-propio.png)
+
+**Evidencia EVI-F12-09** — 400 px: roles arriba y matriz debajo, sin desplazamiento horizontal:
+
+![400 px](evidencias/frontend/EVI-F12-09-400px.png)
+
+**Evidencia EVI-F12-10** — `ng build --configuration production`:
+
+![Build](evidencias/frontend/EVI-F12-10-build.png)
+
+**Evidencia EVI-F12-11** — Registro de Django: POST 201, DELETE 204 y PATCH 200 sobre `/api/resource-roles/`:
+
+![Registro de Django](evidencias/frontend/EVI-F12-11-django-escrituras.png)
+
+### GATE
+
+| **AC** | **Verificación** | **Evidencia** | **Resultado** |
+|---|---|---|---|
+| AC-F12-01 | 14 filas; casillas parciales en Insumos y Productos | EVI-F12-01, EVI-F12-03 | PASS |
+| AC-F12-02 | POST 201, PATCH 200 y DELETE 204 | EVI-F12-05, EVI-F12-11 | PASS |
+| AC-F12-03 | `demo_lector`: Recetas visible y luego `/forbidden` | EVI-F12-06, EVI-F12-07 | PASS |
+| AC-F12-04 | Contador (1) y (50); «Descartar» lo deja en cero | EVI-F12-04, tabla de verificación | PASS |
+| AC-F12-05 | `permissionGuard`, menú y aviso de rol propio | EVI-F12-02, EVI-F12-08 | PASS |
+| AC-F12-06 | Build 0, 693.91 kB; 400 px sin desplazamiento | EVI-F12-09, EVI-F12-10 | PASS |
+| — | Suite de pruebas | — | NO APLICA (sin `.spec.ts`) |
+
+Todos los AC pasan. La matriz queda como una vista más de la administración RBAC de ISS-10, sin cambios en el backend.
+
+---
+
+## Pulidos finales — Interfaz, estilo y experiencia de uso
+
+### Narrativa
+
+Con todas las funciones terminadas, revisé la aplicación como la vería alguien que la usa todos los días y encontré detalles que la hacían parecer armada por partes. El nombre HornoRaíz salía dos veces seguidas (en el header y en el aside), el usuario aparecía arriba con su avatar y otra vez abajo en el aside, y los cinco roles se mostraban en una etiqueta azul larguísima. Los botones y los focos usaban el verde por defecto de PrimeNG, que no combina con la paleta de panadería. Además, el menú no indicaba en qué pantalla estaba el usuario y, en el celular, el drawer tenía un título «Menú» con un panel dentro de otro panel. Esta sección reúne los ajustes finales de interfaz, estilo y experiencia de uso. No cambia ninguna función ni el backend.
+
+### Objetivo
+
+Unificar el aspecto de la aplicación en un solo panel de administración con la identidad de HornoRaíz: la marca en un solo lugar, un color principal propio, una ubicación visible en todo momento y un menú móvil limpio.
+
+### Requisitos
+
+- ISS-12 terminado: todas las pantallas funcionan.
+- Capturas del estado anterior para comparar (EVI-F13-02, 06 y 09).
+- Tailwind 4 (`@theme`) para declarar las animaciones.
+
+### Construcción
+
+#### P.1 Tema propio de PrimeNG
+
+`src/app/core/theme/hornoraiz-preset.ts` extiende Aura con `definePreset`:
+
+- **Color principal ámbar tostado** (`amber.700`, hover `amber.800`) en lugar del esmeralda de Aura. Lo usan botones, focos de los campos, casillas y selecciones de toda la aplicación sin tocar cada pantalla.
+- **Superficies `stone`** (grises cálidos) en lugar de `slate` (grises fríos), para que tablas, bordes y diálogos combinen con el fondo crema.
+- **Resaltado** (`highlight`) en `amber.50`/`amber.100`.
+
+`app.config.ts` cambia `preset: Aura` por `preset: HornoRaizPreset`.
+
+#### P.2 Nueva estructura del Shell
+
+| Antes | Después |
+|---|---|
+| Header oscuro a todo el ancho y aside debajo | Aside fijo a la izquierda con toda la altura; el header, el contenido y el footer van a la derecha |
+| Marca en el header **y** en el aside | Marca solo en el aside; en el celular (sin aside) el header muestra el logo y el nombre |
+| Header con el nombre de la app | Header blanco con la ubicación: «Operación › Insumos», «Cuenta › Mi perfil» |
+| Etiqueta azul con todos los roles | Botón de usuario: avatar, nombre y «5 roles»; el menú muestra la lista completa |
+| Usuario y botón de salir repetidos en el pie del aside | Solo en el menú de usuario (y en Mi perfil) |
+| Footer negro | Línea discreta con el proyecto y la universidad |
+| Contenido a todo el ancho | Ancho máximo `max-w-7xl` para pantallas grandes |
+
+La ubicación se calcula en `shell.ts`: el título de la ruta más profunda (sin « · HornoRaíz») da la pantalla y el enlace del menú más largo que sea prefijo de la URL da el grupo (`/ventas/4` → «Operación › Venta»). Así cada ruta nueva sale bien sin escribir la ubicación a mano.
+
+#### P.3 Menú lateral
+
+- **Pantalla activa marcada.** PrimeNG ya le pone la clase `p-panelmenu-item-link-active` al enlace de la ruta actual, pero Aura no le da estilo. En `styles.css` se agregaron reglas, limitadas a `.aside-nav`, para darle fondo ámbar translúcido, una línea a la izquierda y el icono en ámbar.
+- Los grupos (OPERACIÓN, SEGURIDAD) pasan a ser títulos pequeños en mayúsculas y separados.
+- Los tokens del PanelMenu (`[dt]`) ajustan el relleno, el radio y los colores sobre el fondo `stone-950`.
+
+#### P.4 Drawer móvil
+
+El `p-drawer` usa la plantilla `#headless`: el aside ocupa todo el panel y trae su propio botón ✕ (`inDrawer`), sin el título «Menú» y sin el doble relleno. El clic en una opción cierra el drawer.
+
+#### P.5 Detalles
+
+- Etiquetas de conteo de las páginas («5 registros», «8 roles», «6 activos»…) de `info` (azul) a `secondary` (neutro), en 11 pantallas.
+- Login: el panel derecho pasa de negro al crema de la aplicación y la tarjeta queda blanca.
+- Enlace «Saltar al contenido» al inicio del Shell, visible al recibir el foco con `Tab`.
+- El prototipo `/construir` (ISS-01B) se adaptó a los nuevos inputs del header y del aside.
+
+#### P.6 Login animado y campos nuevos
+
+- **Entrada escalonada:** la tarjeta sube y se enfoca (`animate-rise-in`: desplazamiento, opacidad y desenfoque). Luego aparecen el logo, el título, los dos campos, el botón y la nota, con 60–80 ms de diferencia entre uno y otro (`[animation-delay:…]`). El logo entra con un pequeño giro (`animate-brand-in`).
+- **Marco con luz giratoria:** la tarjeta va dentro de un marco de 2 px. Detrás gira un `conic-gradient` ámbar → naranja (`animate-border-spin`, 5 s), así que una luz recorre el borde de la tarjeta sin parar. El sol del panel izquierdo gira muy despacio (80 s) y hay dos brasas difusas de fondo.
+- **Campos rediseñados:** cada caja mide 48 px de alto, tiene esquinas redondeadas, fondo `stone-50` e icono a la izquierda (usuario, candado). Al recibir el foco se vuelve blanca, con anillo ámbar, halo suave e icono ámbar (`focus-within`). Con error el anillo se pone rojo (`data-[invalid=true]`) y el mensaje se enlaza con `aria-describedby`. La contraseña tiene su propio botón para mostrarla u ocultarla (`aria-pressed`). Por eso se retiró `p-password`.
+- **Sacudida en el error:** si se envía con campos vacíos o con credenciales malas, la tarjeta se sacude (`animate-shake`). La clase se quita y se vuelve a poner para que la animación se repita en cada intento.
+- **Botón:** 48 px, flecha a la derecha, sombra ámbar y una leve compresión al pulsarlo.
+
+#### P.7 Pantalla de carga tipo launcher (`app-brand-loader`)
+
+El círculo de carga se reemplaza por una pantalla de carga al estilo de un launcher de videojuegos. El logo de HornoRaíz aparece sin el cuadro naranja de fondo, dibujado solo con sus contornos, y una luz recorre sus propias líneas sobre un fondo oscuro.
+
+- **Logo en contornos:** el componente `shared/ui/brand-loader` dibuja en SVG las nueve líneas del logo (cúpula del horno, base, pan, tres cortes y raíz) como trazos tenues (`stroke-opacity` 0.28) que laten despacio. No tiene relleno, así que se ve a través.
+- **La luz recorre el logo:** cada línea tiene `pathLength="100"` y `stroke-dasharray="22 78"`, y la animación lleva `stroke-dashoffset` de 100 a 0 (`animate-brand-trace`, 1.6 s). Como cada trazo mide 100, la luz tarda lo mismo en la cúpula que en un corte del pan. Cada línea arranca 170 ms desfasada de la anterior, así que la luz parece correr por todo el dibujo. Hay dos capas: un halo naranja con desenfoque y un núcleo nítido en degradado blanco → ámbar → naranja.
+- **Entrada y salida:** el logo aparece con escala y un leve giro (`animate-brand-in`) y la pantalla se va con un desvanecido y desenfoque (`animate.leave="animate-fade-out"` de Angular, que espera a que termine la animación antes de quitar el elemento).
+
+Se usa en estos lugares:
+
+| Dónde | Modo | Texto |
+|---|---|---|
+| Al abrir la página (`index.html`) | SVG y CSS puros dentro de `<app-root>`, fondo radial oscuro, mientras el navegador descarga Angular | «Encendiendo el horno» |
+| Arranque de Angular (`App`) | `overlay` + `solid`: continúa la misma imagen hasta que termina la primera navegación, y al menos 1.6 s | «Encendiendo el horno» |
+| Dashboard | `overlay`: velo `stone-950/80` con `backdrop-blur` sobre la página, mínimo 1.6 s (`timer(1600)` en el `forkJoin`) | «Horneando el resumen del día» |
+| Detalle de venta y matriz de permisos | En línea, dentro de la página | «Cargando venta…», «Cargando permisos…» |
+
+Sin el paso por `App` quedaba un instante en blanco entre que Angular reemplaza el contenido de `<app-root>` y que llega la primera pantalla lazy. Medido con `requestAnimationFrame` en el navegador: la pantalla de `index.html` dura hasta los 737 ms, el loader de `App` sigue hasta los 2721 ms y después aparece el login, sin ningún cuadro vacío.
+
+Al terminar de cargar el dashboard, las cuatro tarjetas entran una por una (90 ms entre cada una). Mientras carga, «Recargar» queda deshabilitado en lugar de mostrar su propio spinner.
+
+El loader tiene `role="status"`, y los `id` del degradado y del filtro son únicos por instancia. Con «reducir movimiento» activado en el sistema (`motion-reduce:animate-none` y `prefers-reduced-motion` en `index.html`), todo queda quieto.
+
+Las animaciones de Angular están definidas una sola vez en `styles.css`, dentro de `@theme` de Tailwind 4 (`--animate-*` y `@keyframes`). La pantalla de `index.html` lleva su propio `<style>`, porque se pinta antes de que cargue Tailwind.
+
+### Adaptaciones
+
+- **Reglas en `styles.css`:** hasta aquí los `.css` no tenían reglas. El resaltado de la pantalla activa del menú no se puede lograr con tokens ni con clases de Tailwind, porque la clase la pone PrimeNG por dentro. Son cinco selectores limitados a `.aside-nav`, fuera de capa para ganarle a `primeng`. Los `.css` de los componentes siguen sin reglas.
+- **`@theme` en `styles.css`:** las animaciones de marca se declaran como variables de Tailwind, igual que el resto de utilidades; los componentes no tienen `.css` propio.
+- **`p-password` retirado del login:** el botón de mostrar contraseña es propio, para que el campo tenga el mismo diseño de caja con icono que el de usuario.
+- **`AvatarModule` retirado del header:** el avatar es un `span` con degradado, igual al de Mi perfil, porque los colores de `p-avatar` no se podían cambiar con `styleClass`.
+
+### Explicación
+
+- **Un tema en lugar de clases sueltas:** cambiar el color principal en el preset corrige de una vez todos los botones y focos de PrimeNG. Hacerlo pantalla por pantalla habría dejado colores mezclados.
+- **La ubicación en el header** responde a «¿dónde estoy?» sin repetir la marca. En el celular, el header muestra la marca porque el título ya está en la página.
+- **Un solo lugar para la sesión:** el menú de usuario concentra el perfil, la actualización de permisos y el cierre de sesión. Cuando una acción aparece en dos sitios, el usuario no sabe cuál usar.
+
+### Criterios de aceptación
+
+- **AC-FP-01:** la marca aparece una sola vez por pantalla (aside en escritorio, header en el celular).
+- **AC-FP-02:** botones, focos y selecciones usan el ámbar del tema; no queda verde de Aura.
+- **AC-FP-03:** el menú marca la pantalla actual y el header muestra la ubicación.
+- **AC-FP-04:** el menú de usuario muestra el resumen de roles y la lista completa al abrirlo.
+- **AC-FP-05:** el drawer móvil ocupa todo el panel, sin título duplicado, y se cierra con ✕ o al elegir una opción.
+- **AC-FP-06:** `ng build` de producción con código 0 y sin avisos.
+- **AC-FP-07:** el login entra animado, los campos tienen icono y foco ámbar, y la tarjeta se sacude ante un error.
+- **AC-FP-08:** al abrir la página y al cargar el dashboard se ve el logo de HornoRaíz en contornos, con una luz que recorre sus líneas, en lugar del círculo de carga; no hay pantallas en blanco entre el arranque y la primera vista.
+
+### Verificación
+
+Recorrido con `demo_front` contra Django en `:8010`, a 1366 px y a 400 px, por login, dashboard, insumos, recetas, productos, ventas, detalle de venta, detalle de ventas, perfil, usuarios y matriz de permisos.
+
+```bash
+ng build --configuration production
+```
+
+Resultado: código 0, sin avisos, **713.31 kB** iniciales (por debajo de 750 kB). `npm test` no se ejecuta: el proyecto no usa `.spec.ts`.
+
+**Evidencia EVI-F13-01** — `hornoraiz-preset.ts` y la nueva estructura de `shell.html`:
+
+![Tema y Shell](evidencias/frontend/EVI-F13-01-tema-y-shell.png)
+
+**Evidencia EVI-F13-02** — Antes: marca repetida, etiqueta azul de roles, botón verde y menú sin pantalla activa:
+
+![Antes: Insumos](evidencias/frontend/EVI-F13-02-antes-insumos.png)
+
+**Evidencia EVI-F13-03** — Después: aside con la marca, «Operación › Insumos», «Insumos» resaltado y botón ámbar:
+
+![Después: Insumos](evidencias/frontend/EVI-F13-03-despues-insumos.png)
+
+**Evidencia EVI-F13-04** — Menú de usuario con la lista completa de roles:
+
+![Menú de usuario](evidencias/frontend/EVI-F13-04-menu-usuario.png)
+
+**Evidencia EVI-F13-05** — Aside oculto en escritorio: el header muestra el logo junto a la ubicación:
+
+![Aside oculto](evidencias/frontend/EVI-F13-05-aside-colapsado.png)
+
+**Evidencia EVI-F13-06** — Antes: drawer móvil con título «Menú» y panel dentro de otro panel:
+
+![Antes: drawer](evidencias/frontend/EVI-F13-06-antes-drawer.png)
+
+**Evidencia EVI-F13-07** — Después: drawer de una sola pieza con ✕ propia y «Ventas» resaltado:
+
+![Después: drawer](evidencias/frontend/EVI-F13-07-despues-drawer.png)
+
+**Evidencia EVI-F13-08** — 400 px: header con el logo y HornoRaíz, avatar y dashboard en una columna:
+
+![Dashboard móvil](evidencias/frontend/EVI-F13-08-movil-dashboard.png)
+
+**Evidencia EVI-F13-09** — Antes: login con panel negro y botón verde:
+
+![Antes: login](evidencias/frontend/EVI-F13-09-antes-login.png)
+
+**Evidencia EVI-F13-10** — Después: login crema con tarjeta blanca y botón ámbar:
+
+![Después: login](evidencias/frontend/EVI-F13-10-despues-login.png)
+
+**Evidencia EVI-F13-11** — Diálogo «Nuevo insumo»: foco del campo y botón «Guardar» en ámbar:
+
+![Diálogo](evidencias/frontend/EVI-F13-11-dialogo.png)
+
+**Evidencia EVI-F13-12** — Mi perfil con la ubicación «Cuenta › Mi perfil»:
+
+![Perfil](evidencias/frontend/EVI-F13-12-perfil.png)
+
+**Evidencia EVI-F13-13** — `header.html` (ubicación y botón de usuario) y reglas del menú activo en `styles.css`:
+
+![Header y estilos](evidencias/frontend/EVI-F13-13-header-y-estilos.png)
+
+**Evidencia EVI-F13-14** — `ng build --configuration production` (tema y layout, 697.90 kB):
+
+![Build](evidencias/frontend/EVI-F13-14-build.png)
+
+**Evidencia EVI-F13-15** — Login a los 150 ms: la tarjeta y los campos todavía están entrando (desenfoque) y la luz recorre el marco:
+
+![Entrada del login](evidencias/frontend/EVI-F13-15-login-entrada.png)
+
+**Evidencia EVI-F13-16** — Campo «Usuario o correo» con foco: anillo y halo ámbar, icono ámbar:
+
+![Foco en el campo](evidencias/frontend/EVI-F13-16-login-foco.png)
+
+**Evidencia EVI-F13-17** — Credenciales malas: «Credenciales inválidas.» después de la sacudida:
+
+![Error en el login](evidencias/frontend/EVI-F13-17-login-error.png)
+
+**Evidencia EVI-F13-23** — Login a 400 px:
+
+![Login móvil](evidencias/frontend/EVI-F13-23-login-movil.png)
+
+**Evidencia EVI-F13-24** — Al abrir la página: el logo en contornos con la luz, «Encendiendo el horno»:
+
+![Arranque](evidencias/frontend/EVI-F13-24-arranque.png)
+
+**Evidencia EVI-F13-18** — Dashboard cargando: velo oscuro sobre la página, el logo en contornos y la luz recorriendo sus líneas:
+
+![Dashboard cargando](evidencias/frontend/EVI-F13-18-dashboard-cargando.png)
+
+**Evidencia EVI-F13-19** — Tres momentos de la carga del dashboard: la luz avanza por la cúpula, el pan y la base; en el último, la pantalla se desvanece:
+
+![Recorrido de la luz](evidencias/frontend/EVI-F13-19-luz-recorrido.png)
+
+**Evidencia EVI-F13-25** — Cargando a 400 px:
+
+![Cargando en el celular](evidencias/frontend/EVI-F13-25-cargando-movil.png)
+
+**Evidencia EVI-F13-20** — Dashboard con los datos ya cargados:
+
+![Dashboard listo](evidencias/frontend/EVI-F13-20-dashboard-listo.png)
+
+**Evidencia EVI-F13-21** — `brand-loader.ts` (líneas del logo y modos) y `app.ts` (loader del arranque hasta la primera navegación):
+
+![brand-loader y animaciones](evidencias/frontend/EVI-F13-21-brand-loader.png)
+
+**Evidencia EVI-F13-22** — `ng build --configuration production` final (713.31 kB):
+
+![Build final](evidencias/frontend/EVI-F13-22-build.png)
+
+### GATE
+
+| **AC** | **Verificación** | **Evidencia** | **Resultado** |
+|---|---|---|---|
+| AC-FP-01 | Marca solo en el aside; en el celular, solo en el header | EVI-F13-03, EVI-F13-08 | PASS |
+| AC-FP-02 | Botones y focos en ámbar | EVI-F13-03, EVI-F13-10, EVI-F13-11 | PASS |
+| AC-FP-03 | Menú con pantalla activa y ubicación en el header | EVI-F13-03, EVI-F13-05, EVI-F13-12 | PASS |
+| AC-FP-04 | «5 roles» y lista completa al abrir el menú | EVI-F13-04 | PASS |
+| AC-FP-05 | Drawer de una pieza con ✕ | EVI-F13-07 | PASS |
+| AC-FP-06 | Build 0, 713.31 kB < 750 kB, sin avisos | EVI-F13-14, EVI-F13-22 | PASS |
+| AC-FP-07 | Entrada escalonada, foco ámbar, error con sacudida | EVI-F13-15, EVI-F13-16, EVI-F13-17, EVI-F13-23 | PASS |
+| AC-FP-08 | Logo en contornos con luz al abrir y en el dashboard; sin pantallas en blanco | EVI-F13-24, EVI-F13-18, EVI-F13-19, EVI-F13-25, EVI-F13-20, EVI-F13-21 | PASS |
+
+Todos los AC pasan. Las capturas de las secciones anteriores (ISS-01 a ISS-12) conservan el aspecto que tenía la aplicación en su momento.
+
+---
+
+## Despliegue público — HornoRaíz en una URL permanente
+
+### Narrativa
+
+Hasta aquí la aplicación solo se podía abrir desde el VPS con `ng serve` y el reenvío de puertos de VS Code, y dependía de que hubiera dos terminales abiertas. Para que cualquiera pueda entrar desde un navegador en cualquier momento, la publiqué en **https://hornoraiz.62-146-229-169.sslip.io**. Uso el nginx que ya atiende los otros sitios del VPS, un servicio permanente para Django y un certificado de Let's Encrypt. El desarrollo no cambia: sigue en `/root/bdii` con `ng serve` y `runserver 8010`. Lo publicado es una copia estable que se actualiza con un script.
+
+### Objetivo
+
+Tener una URL pública con HTTPS que funcione sin terminales abiertas y que arranque sola si el servidor se reinicia.
+
+### Requisitos
+
+- VPS con nginx, certbot y Docker (MySQL en el contenedor `mysql-server`).
+- Puertos 80 y 443 abiertos (`ufw`: «Nginx Full»).
+- Un nombre que apunte a la IP del VPS. **sslip.io** resuelve `cualquier-cosa.62-146-229-169.sslip.io` a `62.146.229.169`, así que no hace falta comprar ni configurar un dominio.
+
+### Construcción
+
+#### D.1 Frontend con la API en el mismo origen
+
+`environment.ts` (producción) pasa de `http://localhost:8010/api` a **`/api`**. El sitio y la API se sirven desde la misma URL y nginx reparte las peticiones, así que no hay CORS. El interceptor compara con `startsWith(environment.apiUrl)`, lo que también funciona con una ruta relativa. `environment.development.ts` sigue apuntando a `localhost:8010` para `ng serve`.
+
+#### D.2 Arquitectura
+
+```text
+Navegador ──HTTPS──▶ nginx :443  (hornoraiz.62-146-229-169.sslip.io)
+                      ├─ /api/auth/login/ ─▶ límite 10/min por IP ─┐
+                      ├─ /api/…  ──────────────────────────────────┴▶ gunicorn 127.0.0.1:8011 (hornoraiz-api)
+                      │                                                  └▶ MySQL (Docker, 127.0.0.1:3306)
+                      └─ /…      ─▶ /var/www/hornoraiz (build de Angular; rutas del router → index.html)
+```
+
+| Pieza | Dónde | Detalle |
+|---|---|---|
+| Frontend | `/var/www/hornoraiz` | `ng build --configuration production`; `try_files … /index.html` para que funcione recargar cualquier ruta |
+| API | `/opt/hornoraiz/backend`, usuario de sistema `hornoraiz` | gunicorn con 3 workers en `127.0.0.1:8011`, solo accesible desde el propio VPS |
+| Servicio | `hornoraiz-api.service` (systemd) | `Restart=always`, habilitado al arranque, `DEBUG=False`, `ALLOWED_HOSTS` con la URL pública, `CORS_ALLOW_ALL_ORIGINS=False`, `ProtectSystem=strict` y `ProtectHome=true` |
+| nginx | `/etc/nginx/sites-available/hornoraiz` | HTTP → HTTPS (301), caché de un año para los archivos con hash, `no-cache` para `index.html` |
+| Certificado | Let's Encrypt (`certbot --nginx`) | Vence el 21/02/2027; el temporizador `certbot.timer` lo renueva solo |
+
+Se usa el puerto **8011** y no el 8010 para no chocar con `runserver 8010` del desarrollo. La base de datos es la misma (MySQL del contenedor), así que los datos que se ven en la URL pública son los del proyecto.
+
+#### D.3 Seguridad
+
+- Solo se publica `/api/`. El `/admin/` de Django no pasa por nginx: esa ruta la atiende el frontend.
+- **Límite de intentos de login** en nginx: 10 por minuto por IP, con ráfaga de 5; desde el intento 7 seguido responde `429`.
+- Cabeceras: `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` y `Referrer-Policy`, con el snippet `snippets/hornoraiz-headers.conf`. Se incluye en cada `location`, porque un `add_header` dentro de un `location` anula los del `server`. En `/api/` solo se agrega HSTS, porque Django ya pone las demás.
+- La API sigue exigiendo JWT y RBAC en todas las rutas, igual que en desarrollo.
+
+#### D.4 Actualizar lo publicado
+
+Los archivos de despliegue están versionados en `deploy/`:
+
+| Archivo | Para qué |
+|---|---|
+| `deploy/deploy.sh` | Build del frontend → `/var/www/hornoraiz`; copia del backend → `/opt/hornoraiz/backend` (sin `.venv`), dependencias, `migrate`, `check --deploy`; instala el servicio y recarga nginx |
+| `deploy/hornoraiz-api.service` | Unidad de systemd de gunicorn |
+| `deploy/nginx-hornoraiz.conf` | Sitio de nginx (se instala la primera vez; después certbot le agrega el bloque HTTPS) |
+| `deploy/nginx-hornoraiz-headers.conf` | Cabeceras de seguridad |
+| `deploy/checks.sh` | Comprobaciones de la URL pública |
+
+```bash
+cd ~/bdii
+sudo bash deploy/deploy.sh      # publicar los cambios
+bash deploy/checks.sh           # comprobar
+```
+
+#### D.5 Metadatos
+
+Para que el enlace se vea bien al compartirlo y la pestaña muestre la marca, `index.html` lleva metadatos completos:
+
+| Grupo | Qué se agregó |
+|---|---|
+| Básicos | `title` «HornoRaíz · Producción y venta de panadería», `description`, `author`, `application-name`, `keywords`, `lang="es-CO"`, `canonical` |
+| Vista previa al compartir | Open Graph (`og:title`, `og:description`, `og:url`, `og:locale es_CO`, `og:image` de 1200×630 con `width`, `height` y `alt`) y Twitter `summary_large_image` |
+| Iconos | `icon.ico` y `favicon.ico` propios con 7 tamaños (16 a 256 px; antes era el de Angular), icono SVG, `apple-touch-icon` de 180 px, mosaico de Windows (`msapplication-*`) |
+| App instalable | `manifest.webmanifest` con nombre, colores, `display: standalone` e iconos de 192 y 512 px, más uno `maskable` con zona segura para Android |
+| Navegador móvil | `theme-color #0c0a09` (el mismo fondo de la pantalla de arranque), `apple-mobile-web-app-*`, `viewport-fit=cover` |
+| Buscadores | `robots: noindex, nofollow`: es un panel con login. Las vistas previas al compartir siguen funcionando, porque WhatsApp y las redes no respetan esa etiqueta |
+
+La imagen para compartir y los iconos se generaron a partir de `hornoraiz-mark.svg` (`public/brand/`). Los enlaces a los iconos llevan `?v=2` para que los navegadores descarguen el nuevo en lugar del de Angular que tenían guardado, y en nginx los iconos y `/brand/` (sin hash en el nombre) pasaron de un año de caché a un día con revalidación. En nginx se agregó `application/manifest+json` para `.webmanifest`, porque `mime.types` no lo trae. Chromium lee el manifiesto sin errores (`Page.getAppManifest`).
+
+**Evidencia EVI-F14-07** — Imagen para compartir (`og-image.png`, 1200×630):
+
+![Imagen para compartir](evidencias/frontend/EVI-F14-07-og-image.png)
+
+**Evidencia EVI-F14-08** — Metadatos en `index.html` y `manifest.webmanifest`:
+
+![Metadatos](evidencias/frontend/EVI-F14-08-metadatos.png)
+
+**Evidencia EVI-F14-09** — Metadatos servidos en una ruta interna, tipos de los archivos de marca y manifiesto sin errores en Chromium:
+
+![Comprobación de metadatos](evidencias/frontend/EVI-F14-09-metadatos-comprobacion.png)
+
+### Adaptaciones
+
+- **AC-F11-01 de ISS-11** decía que los dos environments tenían el mismo `apiUrl`. Con el despliegue, el de producción usa `/api` (mismo origen) y el de desarrollo sigue con `localhost:8010`.
+- **`gunicorn`** se agregó a `requirements.txt`.
+
+### Criterios de aceptación
+
+- **AC-D-01:** la URL pública abre con HTTPS válido y HTTP redirige a HTTPS.
+- **AC-D-02:** login, dashboard y pantallas funcionan contra la API publicada, sin errores en la consola.
+- **AC-D-03:** recargar una ruta interna (`/insumos`, `/ventas/4`) devuelve la aplicación, no un 404.
+- **AC-D-04:** los servicios arrancan solos tras un reinicio (`enabled`) y el certificado se renueva solo.
+- **AC-D-05:** el login limita los intentos (429) y `/api/` exige JWT (401 sin token).
+- **AC-D-06:** la página tiene metadatos de vista previa, iconos propios y un manifiesto válido.
+
+### Verificación
+
+Recorrido con Chromium sin interfaz contra la URL pública: login de `demo_front` → `/dashboard`, recarga en `/insumos` (5 filas), `/admin/matriz` y login a 400 px. Todas las peticiones a la API respondieron 200 y no hubo errores en la consola.
+
+**Evidencia EVI-F14-01** — `deploy/deploy.sh` y `hornoraiz-api.service`:
+
+![Despliegue](evidencias/frontend/EVI-F14-01-deploy.png)
+
+**Evidencia EVI-F14-02** — Servicios habilitados, gunicorn en 8011, certificado válido, 301 a HTTPS, 200 al recargar `/ventas/4` con HSTS, 401 sin token y 429 desde el intento 7:
+
+![Comprobaciones](evidencias/frontend/EVI-F14-02-comprobaciones.png)
+
+**Evidencia EVI-F14-03** — Dashboard en la URL pública:
+
+![Dashboard público](evidencias/frontend/EVI-F14-03-publico-dashboard.png)
+
+**Evidencia EVI-F14-04** — Recarga directa de `/insumos`:
+
+![Insumos público](evidencias/frontend/EVI-F14-04-publico-recarga-insumos.png)
+
+**Evidencia EVI-F14-05** — Matriz de permisos en la URL pública:
+
+![Matriz pública](evidencias/frontend/EVI-F14-05-publico-matriz.png)
+
+**Evidencia EVI-F14-06** — Login a 400 px en la URL pública:
+
+![Login móvil público](evidencias/frontend/EVI-F14-06-publico-login-movil.png)
+
+### GATE
+
+| **AC** | **Verificación** | **Evidencia** | **Resultado** |
+|---|---|---|---|
+| AC-D-01 | Certificado válido hasta 2027-02-21; HTTP → 301 | EVI-F14-02 | PASS |
+| AC-D-02 | Login, dashboard, insumos y matriz; consola sin errores | EVI-F14-03, EVI-F14-05, EVI-F14-06 | PASS |
+| AC-D-03 | `/insumos` y `/ventas/4` → 200 | EVI-F14-02, EVI-F14-04 | PASS |
+| AC-D-04 | `hornoraiz-api`, `nginx` y `docker` habilitados; `certbot.timer` activo | EVI-F14-02 | PASS |
+| AC-D-05 | 401 sin token; 429 desde el intento 7 | EVI-F14-02 | PASS |
+| AC-D-06 | Open Graph y Twitter en cualquier ruta; iconos y manifiesto con su tipo; Chromium sin errores | EVI-F14-07, EVI-F14-08, EVI-F14-09 | PASS |
+
+Todos los AC pasan. HornoRaíz queda disponible en **https://hornoraiz.62-146-229-169.sslip.io**.

@@ -14,12 +14,14 @@ import { SaleDetail as SaleLine } from '../../../core/models/sale-detail.model';
 import { NotificationService } from '../../../core/services/notification';
 import { toApiMessage } from '../../../core/utils/api-message';
 import { HasPermission } from '../../../shared/directives/has-permission';
+import { BrandLoader } from '../../../shared/ui/brand-loader/brand-loader';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { ProductApi } from '../../products/product-api';
 import { SaleApi } from '../sale-api';
 
 @Component({
   imports: [
+    BrandLoader,
     HasPermission,
     CurrencyPipe,
     DatePipe,

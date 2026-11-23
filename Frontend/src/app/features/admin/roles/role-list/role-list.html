@@ -1,5 +1,5 @@
 <app-page-header title="Roles" subtitle="Agrupan concesiones. La baja es lógica.">
-  <p-tag [value]="rows().length + ' roles'" severity="info" [rounded]="true" />
+  <p-tag [value]="rows().length + ' roles'" severity="secondary" [rounded]="true" />
   <p-button
     *appHasPermission="'POST /api/roles'"
     label="Nuevo rol"

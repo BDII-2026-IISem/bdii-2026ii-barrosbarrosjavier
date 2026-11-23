@@ -1,13 +1,17 @@
-<main class="grid min-h-screen bg-stone-950 lg:grid-cols-2">
+<main class="grid min-h-screen bg-[#faf6ef] lg:grid-cols-2">
   <section
     class="relative hidden overflow-hidden bg-gradient-to-br from-amber-400 via-orange-500 to-rose-700 p-12 text-stone-950 lg:flex lg:flex-col lg:justify-between"
   >
     <i
-      class="pi pi-sun pointer-events-none absolute -top-16 -right-16 text-[22rem]! opacity-15"
+      class="pi pi-sun pointer-events-none absolute -top-16 -right-16 animate-[spin_80s_linear_infinite] text-[22rem]! opacity-15 motion-reduce:animate-none"
       aria-hidden="true"
     ></i>
-    <img src="/brand/hornoraiz-mark.svg" alt="" class="h-16 w-16 rounded-2xl shadow-xl" />
-    <div>
+    <img
+      src="/brand/hornoraiz-mark.svg"
+      alt=""
+      class="animate-brand-in h-16 w-16 rounded-2xl shadow-xl motion-reduce:animate-none"
+    />
+    <div class="animate-rise-in [animation-delay:150ms] motion-reduce:animate-none">
       <p class="font-serif text-5xl leading-tight font-bold">Del horno<br />a la vitrina.</p>
       <p class="mt-4 max-w-md text-lg text-stone-900/80">
         Recetas, producción e inventario de HornoRaíz en un solo lugar.
@@ -16,62 +20,149 @@
     <p class="text-sm text-stone-900/70">Bases de Datos II · Universidad de La Guajira</p>
   </section>
 
-  <section class="flex items-center justify-center px-4 py-12">
-    <form
-      [formGroup]="form"
-      (ngSubmit)="submit()"
-      novalidate
-      class="w-full max-w-sm rounded-3xl bg-[#fbf6ee] p-8 shadow-2xl ring-1 ring-amber-200/40"
-    >
-      <div class="mb-6 flex items-center gap-3">
-        <img
-          src="/brand/hornoraiz-mark.svg"
-          alt="Logo de HornoRaíz"
-          class="h-11 w-11 rounded-xl lg:hidden"
-        />
-        <div>
-          <h1 class="font-serif text-3xl font-bold text-stone-900">{{ appName }}</h1>
-          <p class="text-sm text-stone-500">Inicia sesión para continuar</p>
-        </div>
+  <section class="relative flex items-center justify-center overflow-hidden px-4 py-12">
+    <!-- Brasas difusas de fondo -->
+    <div
+      class="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-amber-300/30 blur-3xl"
+      aria-hidden="true"
+    ></div>
+    <div
+      class="pointer-events-none absolute -bottom-28 -left-20 size-96 rounded-full bg-orange-400/20 blur-3xl"
+      aria-hidden="true"
+    ></div>
+
+    <div class="animate-rise-in relative w-full max-w-sm motion-reduce:animate-none">
+      <!-- Marco con una luz que gira alrededor de la tarjeta -->
+      <div
+        class="relative overflow-hidden rounded-[1.65rem] p-[2px] shadow-2xl shadow-amber-900/10"
+        [class.animate-shake]="shaking()"
+      >
+        <div class="absolute inset-0 bg-stone-200/80" aria-hidden="true"></div>
+        <div
+          class="animate-border-spin absolute -inset-[60%] bg-[conic-gradient(from_0deg,transparent_0deg,transparent_250deg,#fbbf24_310deg,#ea580c_345deg,transparent_360deg)] motion-reduce:animate-none"
+          aria-hidden="true"
+        ></div>
+
+        <form
+          [formGroup]="form"
+          (ngSubmit)="submit()"
+          novalidate
+          class="relative rounded-3xl bg-white px-7 pt-8 pb-7"
+        >
+          <div class="mb-7 flex flex-col items-center text-center">
+            <img
+              src="/brand/hornoraiz-mark.svg"
+              alt="Logo de HornoRaíz"
+              class="animate-brand-in size-14 rounded-2xl shadow-lg shadow-amber-700/25 motion-reduce:animate-none"
+            />
+            <h1
+              class="animate-rise-in mt-4 font-serif text-3xl font-bold text-stone-900 [animation-delay:80ms] motion-reduce:animate-none"
+            >
+              {{ appName }}
+            </h1>
+            <p
+              class="animate-rise-in mt-1 text-sm text-stone-500 [animation-delay:120ms] motion-reduce:animate-none"
+            >
+              Bienvenido de nuevo. Inicia sesión para continuar.
+            </p>
+          </div>
+
+          <div class="animate-rise-in [animation-delay:180ms] motion-reduce:animate-none">
+            <label for="identifier" class="mb-1.5 block text-sm font-medium text-stone-700">
+              Usuario o correo
+            </label>
+            <div
+              class="group flex h-12 items-center gap-3 rounded-xl bg-stone-50 px-4 ring-1 ring-stone-200 transition-all duration-200 focus-within:bg-white focus-within:shadow-[0_0_0_5px_rgb(245_158_11/0.15)] focus-within:ring-2 focus-within:ring-amber-500 data-[invalid=true]:ring-2 data-[invalid=true]:ring-red-400"
+              [attr.data-invalid]="invalid('identifier')"
+            >
+              <i
+                class="pi pi-user text-stone-400 transition-colors group-focus-within:text-amber-600"
+                aria-hidden="true"
+              ></i>
+              <input
+                id="identifier"
+                formControlName="identifier"
+                autocomplete="username"
+                placeholder="panadero o correo@hornoraiz.co"
+                class="h-full w-full min-w-0 bg-transparent text-stone-900 outline-none placeholder:text-stone-400"
+                [attr.aria-invalid]="invalid('identifier')"
+                aria-describedby="identifier-error"
+              />
+            </div>
+            @if (invalid('identifier')) {
+              <small id="identifier-error" class="mt-1 block text-red-600">
+                Escribe tu usuario o tu correo.
+              </small>
+            }
+          </div>
+
+          <div class="animate-rise-in mt-5 [animation-delay:240ms] motion-reduce:animate-none">
+            <label for="password" class="mb-1.5 block text-sm font-medium text-stone-700">
+              Contraseña
+            </label>
+            <div
+              class="group flex h-12 items-center gap-3 rounded-xl bg-stone-50 pr-1.5 pl-4 ring-1 ring-stone-200 transition-all duration-200 focus-within:bg-white focus-within:shadow-[0_0_0_5px_rgb(245_158_11/0.15)] focus-within:ring-2 focus-within:ring-amber-500 data-[invalid=true]:ring-2 data-[invalid=true]:ring-red-400"
+              [attr.data-invalid]="invalid('password')"
+            >
+              <i
+                class="pi pi-lock text-stone-400 transition-colors group-focus-within:text-amber-600"
+                aria-hidden="true"
+              ></i>
+              <input
+                id="password"
+                formControlName="password"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                class="h-full w-full min-w-0 bg-transparent text-stone-900 outline-none placeholder:text-stone-400"
+                [type]="showPassword() ? 'text' : 'password'"
+                [attr.aria-invalid]="invalid('password')"
+                aria-describedby="password-error"
+              />
+              <button
+                type="button"
+                class="grid size-9 shrink-0 place-items-center rounded-lg text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-2 focus-visible:outline-amber-500"
+                [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                [attr.aria-pressed]="showPassword()"
+                (click)="showPassword.update((v) => !v)"
+              >
+                <i
+                  [class]="showPassword() ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                  aria-hidden="true"
+                ></i>
+              </button>
+            </div>
+            @if (invalid('password')) {
+              <small id="password-error" class="mt-1 block text-red-600"
+                >Escribe tu contraseña.</small
+              >
+            }
+          </div>
+
+          @if (error()) {
+            <div class="animate-rise-in mt-5 motion-reduce:animate-none">
+              <p-message severity="error" icon="pi pi-times-circle">{{ error() }}</p-message>
+            </div>
+          }
+
+          <div class="animate-rise-in mt-7 [animation-delay:300ms] motion-reduce:animate-none">
+            <p-button
+              type="submit"
+              label="Iniciar sesión"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              [loading]="loading()"
+              styleClass="h-12 w-full rounded-xl! text-base! font-semibold! shadow-lg shadow-amber-700/25 transition-transform active:scale-[0.98]"
+            />
+          </div>
+
+          <p
+            class="animate-rise-in mt-6 text-center text-xs text-stone-400 [animation-delay:360ms] motion-reduce:animate-none"
+          >
+            <i class="pi pi-shield mr-1 text-[0.7rem]" aria-hidden="true"></i>
+            Acceso para el personal de HornoRaíz
+          </p>
+        </form>
       </div>
-
-      <div class="flex flex-col gap-1">
-        <label for="identifier" class="text-sm font-medium text-stone-700">Usuario o correo</label>
-        <input pInputText id="identifier" formControlName="identifier" autocomplete="username" />
-        @if (invalid('identifier')) {
-          <small class="text-red-600">Escribe tu usuario o tu correo.</small>
-        }
-      </div>
-
-      <div class="mt-4 flex flex-col gap-1">
-        <label for="password" class="text-sm font-medium text-stone-700">Contraseña</label>
-        <p-password
-          inputId="password"
-          formControlName="password"
-          [feedback]="false"
-          [toggleMask]="true"
-          autocomplete="current-password"
-          styleClass="w-full"
-          inputStyleClass="w-full"
-        />
-        @if (invalid('password')) {
-          <small class="text-red-600">Escribe tu contraseña.</small>
-        }
-      </div>
-
-      @if (error()) {
-        <div class="mt-4">
-          <p-message severity="error">{{ error() }}</p-message>
-        </div>
-      }
-
-      <p-button
-        type="submit"
-        label="Iniciar sesión"
-        icon="pi pi-sign-in"
-        [loading]="loading()"
-        styleClass="mt-6 w-full"
-      />
-    </form>
+    </div>
   </section>
 </main>

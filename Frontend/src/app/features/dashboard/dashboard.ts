@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, timer } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { toNumber } from '../../core/models/api.model';
@@ -10,13 +10,14 @@ import { Sale } from '../../core/models/sale.model';
 import { Supply } from '../../core/models/supply.model';
 import { toApiMessage } from '../../core/utils/api-message';
 import { sameDay } from '../../core/utils/sale-date';
+import { BrandLoader } from '../../shared/ui/brand-loader/brand-loader';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { ProductApi } from '../products/product-api';
 import { SaleApi } from '../sales/sale-api';
 import { SupplyApi } from '../supplies/supply-api';
 
 @Component({
-  imports: [CurrencyPipe, RouterLink, ButtonModule, MessageModule, PageHeader],
+  imports: [CurrencyPipe, RouterLink, ButtonModule, MessageModule, BrandLoader, PageHeader],
   selector: 'app-dashboard',
   styleUrl: './dashboard.css',
   templateUrl: './dashboard.html',
@@ -58,6 +59,8 @@ export class Dashboard {
       sales: this.saleApi.list(),
       products: this.productApi.available(),
       supplies: this.supplyApi.list(),
+      // Tiempo mínimo: una vuelta completa de la luz alrededor del icono
+      shown: timer(1600),
     }).subscribe({
       next: ({ sales, products, supplies }) => {
         this.sales.set(sales);

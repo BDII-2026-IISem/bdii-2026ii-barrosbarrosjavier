@@ -1,5 +1,5 @@
 <app-page-header title="Insumos" subtitle="La baja es lógica: el insumo queda inactivo.">
-  <p-tag [value]="rows().length + ' registros'" severity="info" [rounded]="true" />
+  <p-tag [value]="rows().length + ' registros'" severity="secondary" [rounded]="true" />
   <p-button
     *appHasPermission="'POST /api/catalog/supplies'"
     label="Nuevo insumo"

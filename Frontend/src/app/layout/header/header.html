@@ -1,5 +1,5 @@
 <header
-  class="flex h-16 items-center gap-3 border-b border-amber-900/40 bg-stone-900 px-3 text-amber-50 shadow-lg shadow-stone-900/20 sm:px-5"
+  class="flex h-16 items-center gap-2 border-b border-stone-200/80 bg-white/90 px-3 backdrop-blur sm:gap-3 sm:px-6"
 >
   <button
     pButton
@@ -7,28 +7,61 @@
     aria-label="Mostrar u ocultar el menú"
     [text]="true"
     [rounded]="true"
-    severity="warn"
+    severity="secondary"
     (click)="menuRequested.emit()"
   >
     <i class="pi pi-bars" aria-hidden="true"></i>
   </button>
 
-  <div class="min-w-0 flex-1">
-    <p class="truncate font-serif text-xl font-semibold tracking-wide">{{ appName() }}</p>
-    <p class="hidden truncate text-xs tracking-widest text-amber-200/70 uppercase sm:block">
-      Producción y venta de panadería
-    </p>
-  </div>
+  @if (!asideVisible()) {
+    <a
+      routerLink="/"
+      class="flex shrink-0 items-center gap-2 rounded-lg"
+      [attr.aria-label]="appName() + ', inicio'"
+    >
+      <img src="/brand/hornoraiz-mark.svg" alt="" class="size-8 rounded-lg" />
+      <span class="font-serif text-lg font-bold text-stone-900 sm:hidden">
+        {{ appName() }}
+      </span>
+    </a>
+  }
 
-  @if (showSession() && !authEnabled()) {
-    <p-tag value="Fase I · sin auth" severity="warn" />
-  }
-  @if (username()) {
-    <p-tag [value]="roleLabel()" severity="info" class="hidden sm:inline-flex" />
-  }
+  <nav aria-label="Ubicación" class="min-w-0 flex-1" [class.max-sm:invisible]="!asideVisible()">
+    @if (page()) {
+      <ol class="flex min-w-0 items-center gap-1.5 text-sm">
+        @if (section()) {
+          <li class="hidden shrink-0 text-stone-500 md:block">{{ section() }}</li>
+          <li class="hidden text-stone-300 md:block" aria-hidden="true">
+            <i class="pi pi-angle-right text-xs"></i>
+          </li>
+        }
+        <li class="truncate font-semibold text-stone-900" aria-current="page">{{ page() }}</li>
+      </ol>
+    }
+  </nav>
+
   @if (showSession()) {
-    <button type="button" aria-label="Menú de usuario" (click)="userMenuPanel.toggle($event)">
-      <p-avatar [label]="initials()" shape="circle" size="normal" />
+    <button
+      type="button"
+      class="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-left transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-amber-600"
+      aria-label="Menú de usuario"
+      aria-haspopup="menu"
+      (click)="userMenuPanel.toggle($event)"
+    >
+      <span
+        class="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-400 to-orange-600 font-serif text-sm font-bold text-stone-950"
+        aria-hidden="true"
+        >{{ initials() }}</span
+      >
+      <span class="hidden min-w-0 sm:block">
+        <span class="block max-w-40 truncate text-sm leading-tight font-semibold text-stone-800">
+          {{ username() }}
+        </span>
+        <span class="block max-w-40 truncate text-xs leading-tight text-stone-500">{{
+          roleLabel()
+        }}</span>
+      </span>
+      <i class="pi pi-chevron-down hidden text-xs text-stone-400 sm:inline" aria-hidden="true"></i>
     </button>
     <p-menu #userMenuPanel [model]="userItems()" [popup]="true" appendTo="body" />
   }

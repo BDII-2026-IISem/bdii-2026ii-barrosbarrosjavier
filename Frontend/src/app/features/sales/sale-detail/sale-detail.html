@@ -98,7 +98,5 @@
     </p-table>
   </div>
 } @else if (loading()) {
-  <p class="flex items-center gap-2 text-stone-500">
-    <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> Cargando venta…
-  </p>
+  <app-brand-loader class="py-20" [size]="80" label="Cargando venta…" />
 }

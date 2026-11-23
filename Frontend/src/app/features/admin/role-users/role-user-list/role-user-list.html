@@ -2,7 +2,7 @@
   title="Asignaciones"
   subtitle="Qué rol tiene cada usuario. Retirar es una baja lógica."
 >
-  <p-tag [value]="rows().length + ' asignaciones'" severity="info" [rounded]="true" />
+  <p-tag [value]="rows().length + ' asignaciones'" severity="secondary" [rounded]="true" />
   <p-button
     *appHasPermission="'POST /api/role-users'"
     label="Asignar rol"

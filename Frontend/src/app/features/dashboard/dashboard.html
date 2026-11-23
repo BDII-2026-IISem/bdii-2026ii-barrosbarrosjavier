@@ -4,7 +4,7 @@
     icon="pi pi-refresh"
     severity="secondary"
     [outlined]="true"
-    [loading]="loading()"
+    [disabled]="loading()"
     (onClick)="load()"
   />
 </app-page-header>
@@ -15,40 +15,55 @@
   </div>
 }
 
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-  <article
-    class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 p-5 text-white shadow-md"
-  >
-    <i
-      class="pi pi-shopping-cart absolute -right-3 -bottom-3 text-7xl! opacity-20"
-      aria-hidden="true"
-    ></i>
-    <p class="text-xs tracking-widest uppercase opacity-90">Ventas de hoy</p>
-    <p class="mt-2 font-serif text-4xl font-bold">{{ todaySales().length }}</p>
-    <p class="mt-1 text-sm opacity-90">pagadas · {{ sales().length }} ventas en total</p>
-  </article>
+@if (loading()) {
+  <app-brand-loader
+    [overlay]="true"
+    [size]="150"
+    label="Horneando el resumen del día"
+    animate.leave="animate-fade-out"
+  />
+} @else {
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article
+      class="animate-rise-in [animation-delay:0ms] relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 p-5 text-white shadow-md"
+    >
+      <i
+        class="pi pi-shopping-cart absolute -right-3 -bottom-3 text-7xl! opacity-20"
+        aria-hidden="true"
+      ></i>
+      <p class="text-xs tracking-widest uppercase opacity-90">Ventas de hoy</p>
+      <p class="mt-2 font-serif text-4xl font-bold">{{ todaySales().length }}</p>
+      <p class="mt-1 text-sm opacity-90">pagadas · {{ sales().length }} ventas en total</p>
+    </article>
 
-  <article class="rounded-2xl bg-stone-900 p-5 text-amber-50 shadow-md">
-    <p class="text-xs tracking-widest text-amber-300 uppercase">Total de hoy</p>
-    <p class="mt-2 font-serif text-3xl font-bold">
-      {{ todayTotal() | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
-    </p>
-    <p class="mt-1 text-sm text-stone-400">{{ cancelledSales() }} ventas anuladas en total</p>
-  </article>
+    <article
+      class="animate-rise-in [animation-delay:90ms] rounded-2xl bg-stone-900 p-5 text-amber-50 shadow-md"
+    >
+      <p class="text-xs tracking-widest text-amber-300 uppercase">Total de hoy</p>
+      <p class="mt-2 font-serif text-3xl font-bold">
+        {{ todayTotal() | currency: 'COP' : 'symbol-narrow' : '1.2-2' }}
+      </p>
+      <p class="mt-1 text-sm text-stone-400">{{ cancelledSales() }} ventas anuladas en total</p>
+    </article>
 
-  <article class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-    <p class="text-xs tracking-widest text-stone-500 uppercase">Productos disponibles</p>
-    <p class="mt-2 font-serif text-4xl font-bold text-stone-900">{{ availableProducts() }}</p>
-    <a routerLink="/productos" class="mt-1 inline-block text-sm text-amber-700 hover:underline">
-      Ver productos
-    </a>
-  </article>
+    <article
+      class="animate-rise-in [animation-delay:180ms] rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200"
+    >
+      <p class="text-xs tracking-widest text-stone-500 uppercase">Productos disponibles</p>
+      <p class="mt-2 font-serif text-4xl font-bold text-stone-900">{{ availableProducts() }}</p>
+      <a routerLink="/productos" class="mt-1 inline-block text-sm text-amber-700 hover:underline">
+        Ver productos
+      </a>
+    </article>
 
-  <article class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-    <p class="text-xs tracking-widest text-stone-500 uppercase">Insumos activos</p>
-    <p class="mt-2 font-serif text-4xl font-bold text-stone-900">{{ activeSupplies() }}</p>
-    <a routerLink="/insumos" class="mt-1 inline-block text-sm text-amber-700 hover:underline">
-      Ver insumos
-    </a>
-  </article>
-</div>
+    <article
+      class="animate-rise-in [animation-delay:270ms] rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200"
+    >
+      <p class="text-xs tracking-widest text-stone-500 uppercase">Insumos activos</p>
+      <p class="mt-2 font-serif text-4xl font-bold text-stone-900">{{ activeSupplies() }}</p>
+      <a routerLink="/insumos" class="mt-1 inline-block text-sm text-amber-700 hover:underline">
+        Ver insumos
+      </a>
+    </article>
+  </div>
+}

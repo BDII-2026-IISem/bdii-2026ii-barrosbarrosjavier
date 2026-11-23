@@ -1,0 +1,31 @@
+# API de HornoRaíz (Django + gunicorn) para la URL pública.
+# Copia de despliegue en /opt/hornoraiz/backend; el desarrollo sigue en
+# /root/bdii/Backend con `runserver 8010`, por eso aquí se usa el 8011.
+[Unit]
+Description=HornoRaiz API (gunicorn)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hornoraiz
+Group=hornoraiz
+WorkingDirectory=/opt/hornoraiz/backend
+# Las variables de aquí ganan sobre el .env (load_dotenv no las pisa)
+Environment=DJANGO_DEBUG=False
+Environment=DJANGO_ALLOWED_HOSTS=hornoraiz.62-146-229-169.sslip.io,127.0.0.1,localhost
+Environment=CORS_ALLOW_ALL_ORIGINS=False
+ExecStart=/opt/hornoraiz/backend/.venv/bin/gunicorn config.wsgi:application \
+  --bind 127.0.0.1:8011 --workers 3 --timeout 60 \
+  --access-logfile - --error-logfile -
+Restart=always
+RestartSec=3
+# Endurecimiento básico
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/hornoraiz/backend
+
+[Install]
+WantedBy=multi-user.target
