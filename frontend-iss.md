@@ -4077,3 +4077,17 @@ Recorrido con Chromium sin interfaz contra la URL pública: login de `demo_front
 | AC-D-06 | Open Graph y Twitter en cualquier ruta; iconos y manifiesto con su tipo; Chromium sin errores | EVI-F14-07, EVI-F14-08, EVI-F14-09 | PASS |
 
 Todos los AC pasan. HornoRaíz queda disponible en **https://hornoraiz.62-146-229-169.sslip.io**.
+
+---
+
+## Conclusión final
+
+El frontend de HornoRaíz quedó construido sobre Angular 22 y PrimeNG. En la Fase I (ISS-00 a ISS-07) se armaron el esqueleto, el núcleo, los CRUD de insumos, recetas y productos, las ventas y el dashboard. En la Fase II (ISS-08 a ISS-11) se agregaron la autenticación JWT con refresh, los guards, la administración RBAC y el build de producción. Después vinieron la matriz de permisos (ISS-12), los pulidos de interfaz y el despliegue público. Cada ISS cerró con sus criterios de aceptación, sus evidencias y su GATE.
+
+Para el desarrollo de cada ISS me apoyé en dos fuentes: la **guía del docente**, que fija el orden, el alcance y los criterios de aceptación de cada entrega, y la **inteligencia artificial (Claude Code)** como asistente de programación. El uso de la IA fue **controlado y supervisado**:
+
+- La guía del docente fue siempre la referencia. Las adaptaciones al dominio de HornoRaíz (por ejemplo, insumos en lugar de clientes) y las extensiones fuera de la guía quedaron señaladas en su ISS.
+- Revisé cada propuesta antes de incorporarla: que hiciera lo que pedía el ISS, que respetara las convenciones del proyecto y que no agregara cosas que no debían ir.
+- Ejecuté y comprobé cada paso en mi entorno: `ng serve`, `ng build`, las pruebas y el recorrido de las pantallas contra la API real. Las capturas de evidencia y los resultados PASS de los GATE salen de esas ejecuciones.
+
+La IA agilizó el trabajo, pero las decisiones, la revisión y la verificación de cada entrega fueron mías.

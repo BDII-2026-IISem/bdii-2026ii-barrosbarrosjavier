@@ -8105,3 +8105,17 @@ python manage.py seed_rbac --username admin
 | PostgreSQL, SQL Server, Oracle | sin levantar | — | NO VERIFICADO |
 
 El GATE de esta fase se supera en el motor donde la suite corrió (MySQL). No incluye una ejecución en PostgreSQL, SQL Server ni Oracle.
+---
+
+## Conclusión final
+
+El backend de HornoRaíz quedó construido en dos fases. En la Fase I (ISS-00 a ISS-14) se armó el negocio: modelos, serializers, vistas, el registro transaccional de ventas, el admin y el esquema OpenAPI. En la Fase II (ISS-15 a ISS-25) se agregaron la autenticación con JWT y refresh rotativo, la matriz RBAC y las pruebas que separan el 401 del 403. Cada ISS cerró con sus criterios de aceptación, sus evidencias y su GATE.
+
+Para el desarrollo de cada ISS me apoyé en dos fuentes: la **guía del docente**, que fija el orden, el alcance y los criterios de aceptación de cada entrega, y la **inteligencia artificial (Claude Code)** como asistente de programación. El uso de la IA fue **controlado y supervisado**:
+
+- La guía del docente fue siempre la referencia. La IA se usó para resolver dudas, proponer código y ayudar a diagnosticar errores dentro de lo que pedía cada ISS, no para cambiar el alcance.
+- Revisé cada propuesta antes de incorporarla: que hiciera lo que pedía el ISS, que respetara las convenciones del proyecto y que no agregara cosas que no debían ir.
+- Ejecuté y comprobé cada paso en mi entorno (`check`, `migrate`, pruebas, consultas a la base de datos y peticiones a la API). Las evidencias y los resultados PASS de los GATE salen de esas ejecuciones.
+- Cuando algo no se pudo comprobar, quedó escrito así. PostgreSQL, SQL Server y Oracle figuran como NO VERIFICADO.
+
+La IA agilizó el trabajo, pero las decisiones, la revisión y la verificación de cada entrega fueron mías.
